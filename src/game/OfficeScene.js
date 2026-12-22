@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { PLAYER, NPCS } from "./content.js";
+import { PLAYER, NPCS, SHIFT_GOAL } from "./content.js";
 import {
   BREAK_STATION,
   BREAK_ZONE,
@@ -171,6 +171,19 @@ export class OfficeScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(6401)
+      .setVisible(false);
+    this.markerLabel = this.add
+      .text(0, 0, "NEXT", {
+        fontFamily: '"Arial Narrow", Arial, sans-serif',
+        fontSize: "8px",
+        fontStyle: "bold",
+        color: "#10192e",
+        backgroundColor: "#f4bd55",
+        padding: { x: 4, y: 2 },
+        resolution: 2,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(6402)
       .setVisible(false);
     this.tweens.add({
       targets: this.markerRing,
@@ -420,14 +433,11 @@ export class OfficeScene extends Phaser.Scene {
       if (this.state.introStage === "assignment") return { x: this.npcs.michael.x, y: this.npcs.michael.y };
       return null;
     }
-    const goal = this.state.getGoalProgress();
+    if (this.state.stress >= SHIFT_GOAL.stress) return { x: BREAK_STATION.x, y: BREAK_STATION.y };
+    if (this.state.suspicion >= SHIFT_GOAL.suspicion) return null;
+    if (this.state.idleSeconds >= 4) return null;
     const automationNeedsDesk = this.state.automationAssigned && !this.state.automationDone && !this.state.automationFailed;
     if (automationNeedsDesk) return { x: WORKSTATION.x, y: WORKSTATION.y };
-    if (!goal.stressMet) return { x: BREAK_STATION.x, y: BREAK_STATION.y };
-    if (goal.suspicionMet) {
-      const hotSpot = PROP_INTERACTIONS.find((prop) => prop.id === this.state.hotProp);
-      if (hotSpot) return { x: hotSpot.x, y: hotSpot.y };
-    }
     return null;
   }
 
@@ -436,9 +446,11 @@ export class OfficeScene extends Phaser.Scene {
     if (!position) {
       this.markerRing.setVisible(false);
       this.markerArrow.setVisible(false);
+      this.markerLabel.setVisible(false);
       return;
     }
     this.markerRing.setVisible(true).setPosition(position.x, position.y);
+    this.markerLabel.setVisible(true).setPosition(position.x, position.y - 59);
     this.markerArrow
       .setVisible(true)
       .setPosition(position.x, position.y - 48 + Math.sin(this.time.now / 210) * 4);
@@ -493,7 +505,7 @@ export class OfficeScene extends Phaser.Scene {
         candidates.push({
           id: prop.id,
           kind: "prop",
-          label: prop.id === this.state.hotProp ? `${prop.label} · HOT BIT` : prop.label,
+          label: prop.id === this.state.hotProp ? `${prop.label} · HOT SPOT` : prop.label,
           priority: distance / prop.radius + 0.14,
           x: prop.x,
           y: prop.y,

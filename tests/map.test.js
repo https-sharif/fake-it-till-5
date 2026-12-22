@@ -140,11 +140,11 @@ test("workstation and break station are reachable from the player spawn", () => 
   assert.equal(reachesRadius(PLAYER_SPAWN, BREAK_STATION, BREAK_STATION.radius), true);
 });
 
-test("every prop has a three-choice LARP scene and is reachable from the player spawn", () => {
+test("every prop has a three-choice cover act scene and is reachable from the player spawn", () => {
   assert.deepEqual(PROP_INTERACTIONS.map((prop) => prop.id).sort(), Object.keys(PROP_META).sort());
   for (const [id, meta] of Object.entries(PROP_META)) {
-    assert.equal(meta.larpScene?.choices?.length, 3, `${id} LARP choices`);
-    assert.equal(new Set(meta.larpScene.choices.map((choice) => choice.id)).size, 3, `${id} unique LARP choices`);
+    assert.equal(meta.actScene?.choices?.length, 3, `${id} cover act choices`);
+    assert.equal(new Set(meta.actScene.choices.map((choice) => choice.id)).size, 3, `${id} unique cover act choices`);
   }
   for (const prop of PROP_INTERACTIONS) {
     assert.equal(reachesRadius(PLAYER_SPAWN, prop, prop.radius), true, `${prop.id} should be reachable`);

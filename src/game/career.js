@@ -12,7 +12,7 @@ function emptyCareer() {
     endingsSeen: [],
     propsMastered: [],
     totals: {
-      larpBits: 0,
+      actBits: 0,
       tasks: 0,
       directives: 0,
       aiPrompts: 0,
@@ -84,9 +84,9 @@ export const CAREER_ACHIEVEMENTS = [
   {
     id: "method_actor",
     name: "Method Actor",
-    description: "Perform 10 LARP bits across all your shifts.",
-    progress: (career) => `${Math.min(career.totals.larpBits, 10)}/10`,
-    complete: (career) => career.totals.larpBits >= 10,
+    description: "Perform 10 cover acts across all your shifts.",
+    progress: (career) => `${Math.min(career.totals.actBits, 10)}/10`,
+    complete: (career) => career.totals.actBits >= 10,
   },
   {
     id: "task_runner",
@@ -158,11 +158,11 @@ export function recordCareerRun(state, storage = globalThis.localStorage) {
 
   const newEnding = !career.endingsSeen.includes(ending.id);
   if (newEnding) career.endingsSeen.push(ending.id);
-  for (const propId of Object.keys(state.larpUses ?? {})) {
-    if (state.larpUses[propId] > 0 && !career.propsMastered.includes(propId)) career.propsMastered.push(propId);
+  for (const propId of Object.keys(state.actUses ?? {})) {
+    if (state.actUses[propId] > 0 && !career.propsMastered.includes(propId)) career.propsMastered.push(propId);
   }
 
-  career.totals.larpBits += stats.larpBits ?? 0;
+  career.totals.actBits += stats.actBits ?? 0;
   career.totals.tasks += stats.sideTasksCompleted ?? 0;
   career.totals.directives += stats.directivesCompleted ?? 0;
   career.totals.aiPrompts += stats.aiUses ?? 0;

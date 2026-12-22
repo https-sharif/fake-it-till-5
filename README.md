@@ -1,12 +1,14 @@
 # Fake It Till 5
 
-A fast 2D browser social-stealth and time-management game about surviving one absurd 9-to-5 shift. Automate the weekly report by **2:00 PM**, keep **Stress under 75** and **Suspicion under 80**, complete randomized shift directives, LARP at every prop, raid the manager's office, and talk your way to 5:00 without getting exposed.
+A fast 2D browser social-stealth and time-management game about surviving one absurd 9-to-5 shift. Patch the weekly report by **2:00 PM**, keep **Stress under 75** and **Suspicion under 80**, perform cover acts at office props, flip Michael's office, and talk your way to 5:00 without getting exposed.
 
 Built with **Phaser 3.90**, **Vite**, vanilla JavaScript, and `localStorage`. The current build is fully client-side: no backend, multiplayer, account system, or live generative API is required. The in-world **NORTHSTAR AI** is a deterministic local system with credits, prompt routing, persistent chat threads, and audits.
 
 ## Current Status
 
-- **Playable:** Full opening, 3-minute shift, minigames, LARP scenes, manager-office capers, AI copilot, career progression, daily shifts, leaderboards, and six endings.
+- **Playable:** Full opening, 3-minute shift, minigames, cover-act scenes, manager-office capers, AI copilot, career progression, daily shifts, leaderboards, and six endings.
+- **Decluttered HUD:** One compact status row and one objective strip. The shift tracker and minimap live in a Shift Details modal, and notifications temporarily replace the objective strip instead of floating over the floor.
+- **Clear objective flow:** A five-step path from talking to Michael through patching the report and surviving until 5:00, with urgent overrides for Stress, Suspicion, idling, and missed deadlines.
 - **AI mode:** Local deterministic NORTHSTAR AI. No API key or network request is used today.
 - **Live providers:** Gemini and Groq integration is planned for a later update. See [AI Provider Roadmap](#ai-provider-roadmap).
 - **Deployment:** The included GitHub Actions workflow runs tests, builds with Vite, and deploys to GitHub Pages.
@@ -33,7 +35,9 @@ npm run preview
 | Move | `WASD` / arrow keys / on-screen D-pad |
 | Interact | `E` or `Space` / interactive prompt |
 | Choose dialogue response | Click or number keys `1`–`3` |
-| Open office threads and chat history | `C` |
+| Open Shift Details, tracker, and minimap | `SHIFT` button in the top HUD |
+| Dismiss or cycle a notification | Click the notice strip |
+| Open office threads and chat history | `C` or the chat button in the HUD |
 | Timing minigame | Click `LOCK SCRIPT` or press `Space` / `Enter` |
 | Sequence and cabinet-caper minigames | Click a folder/port or press `1`–`4` |
 | Sort and spin minigames | Click an answer or press `1`–`3` |
@@ -43,26 +47,48 @@ Keyboard shortcuts are ignored while a text input is focused, so typing a prompt
 
 ## The Shift Loop
 
-1. Walk to Michael by your pod and check in.
-2. Decide whether to claim Python expertise.
-3. Handle Alex's Python question when he comes over.
-4. Accept Michael's weekly-report automation assignment with its **2:00 PM** deadline.
-5. Patch the script at your workstation before the deadline.
-6. Work the floor until 5:00: side jobs, prop LARPs, coworker threads, NORTHSTAR AI, break-room recovery, and manager-office capers.
-7. Survive with Suspicion under 80 and Stress under 75, then collect your grade and ending.
+The objective strip at the top of the screen always shows the next step:
+
+1. **Talk to Michael** — walk up to him and press `E`.
+2. **Answer Alex** — find Alex on the floor and press `E`.
+3. **Get your assignment** — return to Michael and press `E`.
+4. **Patch the report** — go to your workstation and finish the timing minigame before **2:00 PM**.
+5. **Survive until 5:00** — keep Stress under 75 and Suspicion under 80 while handling complications, cover acts, side jobs, coworker threads, NORTHSTAR AI, break-room recovery, and manager-office capers.
+
+Urgent situations override the normal step with a direct instruction:
+
+- **Stress at 75+:** Take a break at the break station in the bottom-right room.
+- **Suspicion at 80+:** Lay low and avoid Michael and Jessica.
+- **Idle for 4+ seconds:** Start an activity before idle pressure burns Stress.
+- **Missed the 2:00 deadline:** Survive until 5:00 with your meters intact.
+
+The yellow **NEXT** marker on the floor mirrors the objective: it points to the current intro contact, the break station when Stress is high, or your desk while the report is due. It stays hidden when there is no single destination, so it never contradicts the HUD.
 
 The shift clock does not start until Michael gives you the assignment, so reading the opening dialogue does not consume work time.
+
+## HUD and Objective Flow
+
+The live HUD is intentionally limited to two compact rows at the top of the stage:
+
+- **Status row:** brand, workday clock with shift progress, Reputation / Suspicion / Stress / Productivity meters, and buttons for `SHIFT`, threads, sound, and pause.
+- **Objective strip:** step tag, one clear action title, a one-line hint, and compact goal chips for the report, Stress, and Suspicion.
+
+The game viewport sits below the HUD instead of underneath it, so the player and props are never hidden behind interface panels. The old floating objective card, shift tracker, minimap, and toast stack are gone from the live floor.
+
+- **Shift Details modal:** open with the `SHIFT` button to pause the clock and view the full shift tracker: report automation, complications, directives, office twist, hot spot, stats, and the floor minimap.
+- **Notifications:** important events temporarily replace the objective strip inside the HUD for up to 2.8 seconds. Click the strip to skip to the next notice. They never cover characters, props, or rooms.
+- **Mobile:** the objective strip condenses further on small screens by hiding the hint and goal chips, keeping the floor and movement controls clear.
 
 ## Run Structure and Replayability
 
 Every run is assembled from seeded content so two shifts do not play the same way:
 
 - **16 complications with 5 drawn per shift.** Complications trigger on activity thresholds and append to character threads.
-- **8 office twists**, one active per shift. Twists change awareness, idle pressure, LARP payoff, cabinet risk, AI credits, break relief, or AI audits.
-- **8 shift directives**, with **2 selected per run**. They reward hot-prop acting, cabinet capers, AI use, socializing, side jobs, clean play, LARP chains, and spinning bad numbers.
-- **Randomized hot prop and NPC moods** each shift. The hot prop pays extra when watched; moods change each character's opening message and conversation tone.
+- **8 office twists**, one active per shift. Twists change awareness, idle pressure, cover-act payoff, cabinet risk, AI credits, break relief, or AI audits.
+- **8 shift directives**, with **2 selected per run**. They reward hot-spot acting, cabinet capers, AI use, socializing, side jobs, clean play, cover-act chains, and spinning bad numbers.
+- **Randomized hot spot and NPC moods** each shift. The hot spot pays extra when watched; moods change each character's opening message and conversation tone.
 - **5 side jobs** alongside the core report, each tied to a prop and a minigame.
-- **7 prop LARP scenes** with three approaches per prop.
+- **7 prop cover-act scenes** with three approaches per prop.
 - **6 possible office pranks** when cracking Michael's cabinet.
 - **Standard and Daily Shift modes.** Daily runs use the same date seed for every player that day and track a consecutive-day streak.
 - **Persistent Career File** with 8 achievements, ending discovery, mastered props, lifetime totals, best score, best grade, daily bests, and streaks.
@@ -81,9 +107,9 @@ Every run is assembled from seeded content so two shifts do not play the same wa
 
 Minigame difficulty scales with Stress. Higher Stress narrows timing zones, speeds up cursors, shortens sequence windows, and increases penalties. Standing in Michael's sightline makes snooping and cabinet capers harder.
 
-## LARP System and Props
+## Cover Acts and Props
 
-All seven interactive props are reachable and useful:
+Every prop doubles as a quick cover act: a small performance you can use to look busy, build cover, or recover from Stress. All seven interactive props are reachable and useful:
 
 - **Meeting Room Tech** — rehearse a demo or diagnose a cable that was never plugged in.
 - **People Ops Files** — audit the forbidden binder or sort the tabs.
@@ -91,14 +117,14 @@ All seven interactive props are reachable and useful:
 - **Michael's Filing Cabinet** — crack the folder order and plant one of six office pranks.
 - **Office Plant** — brief the fern on Q4, inspect a leaf, or whisper encouragement. Search the pot once for a stress snack and an emergency AI credit.
 - **Meeting Room Flip Chart** — sell a sad pie chart as strategy or invent a framework.
-- **Corridor Water Cooler** — lurk, eavesdrop, and work the rumor mill on a cooldown for hot-bit intel and a public cover story.
+- **Corridor Water Cooler** — lurk, eavesdrop, and work the rumor mill on a cooldown for hot-spot intel and a public cover story.
 
-LARP outcomes depend on who is watching and which approach you choose:
+Cover-act outcomes depend on who is watching and which approach you choose:
 
-- **Watched bits** build cover and Reputation; bold choices swing harder.
-- **Unseen bits** release Stress and keep you under the radar.
-- **The hot prop** pays extra when performed while Michael or Jessica is watching.
-- **Different props in sequence** build an act chain; reusing the same prop weakens the bit and eventually creates Suspicion.
+- **Watched acts** build cover and Reputation; bold choices swing harder.
+- **Unseen acts** release Stress and keep you under the radar.
+- **The hot spot** pays extra when performed while Michael or Jessica is watching.
+- **Different props in sequence** build an act chain; repeating the same prop weakens the bit and eventually creates Suspicion.
 - **Cooldowns and idling** reset the chain, preventing prop spam from being a free win.
 
 ## Manager's Office Capers
@@ -137,7 +163,7 @@ The player shares Floor 3 with Michael (manager), Sarah (coworker), Jessica (Peo
 
 - Each character has a profile with role, bio, tells, agenda, and seeded past conversation history.
 - Every shift starts with a character-specific opener based on that run's mood.
-- Intro choices, quick chats, complications, watched LARPs, AI prompts, and ending events append to the relevant thread.
+- Intro choices, quick chats, complications, watched cover acts, AI prompts, and ending events append to the relevant thread.
 - Open the thread panel with `C` to review profiles and history or start a quick chat.
 
 ## Idle Pressure and Failure
@@ -145,7 +171,7 @@ The player shares Floor 3 with Michael (manager), Sarah (coworker), Jessica (Peo
 Being idle is actively dangerous:
 
 - After 4 seconds idle, Stress begins rising.
-- After 8 seconds idle, Suspicion also rises and the LARP chain resets.
+- After 8 seconds idle, Suspicion also rises and the cover-act chain resets.
 - Idling burns the shift clock toward 5:00 and can trigger Burnout before the day ends.
 - Stress reaching 100 ends the shift in Burnout; Suspicion reaching 100 or Reputation reaching 0 ends it as Exposed.
 
@@ -200,16 +226,16 @@ scripts/build_characters.py   Rebuilds four NPC sprite sheets from the supplied 
 scripts/build_office_shell.py Builds office_shell.png from the supplied tilesets
 src/main.js                   Phaser bootstrap and game wiring
 src/game/content.js           Characters, profiles, tasks, props, twists, directives, events, endings, dialogue
-src/game/GameState.js         Core rules: time, meters, LARP, AI, side jobs, directives, events, scoring, endings
+src/game/GameState.js         Core rules: time, meters, cover acts, AI, side jobs, directives, events, scoring, endings
 src/game/career.js            Persistent career file, achievements, ending discovery, daily streaks
 src/game/leaderboard.js       Local leaderboard sanitization and persistence
 src/game/map.js               Office layout, collisions, prop interactions, NPC routes, break zones
-src/game/OfficeScene.js       Phaser scene: map, movement, collisions, NPCs, camera, awareness, idle context
+src/game/OfficeScene.js       Phaser scene: map, movement, collisions, NPCs, camera, awareness, next-step marker
 src/game/AudioManager.js      Procedural Web Audio sound effects
-src/ui/GameUI.js              HUD, agenda, dialogue, threads, career modal, leaderboard, ending screens
+src/ui/GameUI.js              HUD, objective strip, Shift Details modal, dialogue, threads, career modal, ending screens
 src/ui/TaskMinigames.js       Timing, sequence, sort, and spin minigames with Stress-driven tuning
 src/ui/icons.js               Inline SVG interface icons
-src/style.css                 Corporate navy/cream/amber UI and responsive/mobile rules
+src/style.css                 Corporate navy/cream/amber UI, non-overlapping HUD layout, and responsive/mobile rules
 tests/                        Node tests for rules, replayability, career, scoring, map, routes, minigames, assets
 ```
 

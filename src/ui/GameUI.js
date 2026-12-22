@@ -52,7 +52,7 @@ const START_TEMPLATE = `
     <div class="start-copy">
       <div class="eyebrow"><span class="eyebrow-dot"></span> NORTHSTAR SOLUTIONS · TEMP CONTRACT #0451</div>
       <h1 class="hero-title"><span>FAKE IT</span><strong>TILL 5<span class="hero-period">.</span></strong></h1>
-      <p class="hero-tagline">One core report. Five side jobs, LARP bits, a boss's cabinet, and an audited office AI. Survive until 5:00.</p>
+      <p class="hero-tagline">Patch one report by 2:00 PM. Stay calm. Stay hidden. Survive until 5:00.</p>
       <div class="hero-facts">
         <div class="fact-card">
           <span class="fact-icon">${icon("clock")}</span>
@@ -60,11 +60,11 @@ const START_TEMPLATE = `
         </div>
         <div class="fact-card">
           <span class="fact-icon">${icon("monitor")}</span>
-          <div><b>6 TASKS · 16 COMPLICATIONS</b><small>Automate by 2:00. Side jobs and directives decide your grade.</small></div>
+          <div><b>REPORT BY 2:00</b><small>Follow the next step at the top of the screen.</small></div>
         </div>
         <div class="fact-card">
           <span class="fact-icon">${icon("alert")}</span>
-          <div><b>DON'T UNRAVEL</b><small>Stress ${SHIFT_GOAL.stress}+ breaks your focus. 100 = burnout.</small></div>
+          <div><b>STAY CALM, STAY HIDDEN</b><small>Stress 100 = burnout. Suspicion 100 = exposed.</small></div>
         </div>
       </div>
       <div class="hero-actions">
@@ -101,67 +101,70 @@ const START_TEMPLATE = `
   </footer>
 `;
 
-const HUD_TEMPLATE = `
-  <div class="brand-block">
-    <div class="brand-mark" aria-hidden="true"><span>F</span><span>5</span></div>
-    <div class="brand-copy">
-      <strong>FAKE IT TILL 5</strong>
-      <small>NORTHSTAR SOLUTIONS · FLOOR 3</small>
-    </div>
+const OBJECTIVE_TEMPLATE = `
+  <div class="objective-lead">
+    <span class="objective-step" id="objective-tag">STEP 1 / 5</span>
+    <strong id="objective-title">Talk to Michael</strong>
   </div>
-  <div class="clock-card" aria-label="Workday clock">
-    <div class="clock-main">
-      <span class="clock-icon">${icon("clock")}</span>
-      <strong id="clock-time">9:00</strong>
-      <span id="clock-period">AM</span>
-    </div>
-    <div class="shift-track" aria-hidden="true"><i id="shift-fill"></i></div>
-    <div class="shift-caption"><span>SHIFT 9–5</span><span id="shift-remaining">480 MIN LEFT</span></div>
-  </div>
-  <div class="meters" id="meters">
-    <div class="meter" data-meter="reputation">
-      <div class="meter-top"><span class="meter-name">REPUTATION</span><strong class="meter-value">58</strong></div>
-      <div class="meter-track"><i class="meter-fill"></i></div>
-    </div>
-    <div class="meter" data-meter="suspicion">
-      <div class="meter-top"><span class="meter-name">SUSPICION</span><strong class="meter-value">14</strong></div>
-      <div class="meter-track"><i class="meter-fill"></i></div>
-    </div>
-    <div class="meter" data-meter="stress">
-      <div class="meter-top"><span class="meter-name">STRESS</span><strong class="meter-value">24</strong></div>
-      <div class="meter-track"><i class="meter-fill"></i></div>
-    </div>
-    <div class="meter" data-meter="productivity">
-      <div class="meter-top"><span class="meter-name">PRODUCTIVITY</span><strong class="meter-value">0</strong></div>
-      <div class="meter-track"><i class="meter-fill"></i></div>
-    </div>
-  </div>
-  <div class="hud-actions">
-    <button class="hud-icon-btn" id="btn-threads" type="button" aria-label="Office threads">${icon("chat")}</button>
-    <button class="hud-icon-btn" id="btn-sound" type="button" aria-label="Toggle sound"></button>
-    <button class="hud-icon-btn" id="btn-menu" type="button" aria-label="Pause menu">${icon("menu")}</button>
+  <span class="objective-hint" id="objective-hint">Walk to Michael and press E.</span>
+  <div class="objective-chips">
+    <span class="goal-chip" id="goal-step-report"><i></i><span>Report by 2:00</span></span>
+    <span class="goal-chip" id="goal-step-stress"><i></i><span>Stress 24/${SHIFT_GOAL.stress}</span></span>
+    <span class="goal-chip" id="goal-step-suspicion"><i></i><span>Suspicion 14/${SHIFT_GOAL.suspicion}</span></span>
   </div>
 `;
 
-const OBJECTIVE_TEMPLATE = `
-  <div class="card-kicker"><span class="live-dot"></span> SHIFT GOAL <span id="objective-tag" class="tag-inline">STEP 1 / 3</span></div>
-  <h2 id="objective-title">Talk to Michael</h2>
-  <div class="goal-progress"><i id="goal-fill"></i></div>
-  <div class="goal-count-row"><b id="goal-count">STRESS 24 / ${SHIFT_GOAL.stress}</b><span id="goal-suspicion">SUSPICION 14 / ${SHIFT_GOAL.suspicion}</span></div>
-  <div class="goal-checklist">
-    <span class="goal-item" id="goal-step-report"><i></i><span>Automate report by 2:00</span></span>
-    <span class="goal-item" id="goal-step-suspicion"><i></i><span>Keep Suspicion under ${SHIFT_GOAL.suspicion}</span></span>
-    <span class="goal-item" id="goal-step-stress"><i></i><span>Keep Stress under ${SHIFT_GOAL.stress}</span></span>
+const HUD_TEMPLATE = `
+  <div class="hud-row">
+    <div class="brand-block">
+      <div class="brand-mark" aria-hidden="true"><span>F</span><span>5</span></div>
+      <div class="brand-copy">
+        <strong>FAKE IT TILL 5</strong>
+        <small>FLOOR 3</small>
+      </div>
+    </div>
+    <div class="clock-card" aria-label="Workday clock">
+      <div class="clock-main">
+        <span class="clock-icon">${icon("clock")}</span>
+        <strong id="clock-time">9:00</strong>
+        <span id="clock-period">AM</span>
+      </div>
+      <div class="shift-track" aria-hidden="true"><i id="shift-fill"></i></div>
+      <div class="shift-caption"><span>SHIFT 9–5</span><span id="shift-remaining">480 MIN LEFT</span></div>
+    </div>
+    <div class="meters" id="meters">
+      <div class="meter" data-meter="reputation">
+        <div class="meter-top"><span class="meter-name">REPUTATION</span><strong class="meter-value">58</strong></div>
+        <div class="meter-track"><i class="meter-fill"></i></div>
+      </div>
+      <div class="meter" data-meter="suspicion">
+        <div class="meter-top"><span class="meter-name">SUSPICION</span><strong class="meter-value">14</strong></div>
+        <div class="meter-track"><i class="meter-fill"></i></div>
+      </div>
+      <div class="meter" data-meter="stress">
+        <div class="meter-top"><span class="meter-name">STRESS</span><strong class="meter-value">24</strong></div>
+        <div class="meter-track"><i class="meter-fill"></i></div>
+      </div>
+      <div class="meter" data-meter="productivity">
+        <div class="meter-top"><span class="meter-name">PRODUCTIVITY</span><strong class="meter-value">0</strong></div>
+        <div class="meter-track"><i class="meter-fill"></i></div>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="hud-text-btn" id="btn-shift" type="button" aria-label="Open shift details">${icon("list")}<span>SHIFT</span></button>
+      <button class="hud-icon-btn" id="btn-threads" type="button" aria-label="Office threads">${icon("chat")}</button>
+      <button class="hud-icon-btn" id="btn-sound" type="button" aria-label="Toggle sound"></button>
+      <button class="hud-icon-btn" id="btn-menu" type="button" aria-label="Pause menu">${icon("menu")}</button>
+    </div>
   </div>
-  <p id="objective-hint">Walk up and press E.</p>
-  <div class="threat-row">
-    <span class="threat-chip is-clear" id="threat-chip"><i></i><span>LOW PROFILE</span></span>
-    <span class="deadline-chip hidden" id="deadline-chip">${icon("clock")}<span>DUE 2:00 PM</span></span>
+  <div class="hud-stage">
+    <div class="objective-strip" id="objective-card">${OBJECTIVE_TEMPLATE}</div>
+    <div class="hud-notice hidden" id="hud-notice" role="status" aria-live="polite"></div>
   </div>
 `;
 
 const AGENDA_TEMPLATE = `
-  <div class="card-kicker">SHIFT TRACKER</div>
+  <div class="card-kicker">TODAY AT A GLANCE</div>
   <div class="agenda-automation" id="agenda-automation">
     <div class="agenda-row"><span class="agenda-icon">${icon("monitor")}</span><div><b>Report automation</b><small id="agenda-automation-copy">Not assigned</small></div><span class="agenda-badge" id="agenda-automation-badge">LOCKED</span></div>
   </div>
@@ -177,7 +180,7 @@ const AGENDA_TEMPLATE = `
   <div class="agenda-divider"></div>
   <div class="agenda-twist">
     <div class="agenda-row"><span class="agenda-icon twist">${icon("star")}</span><div><b id="agenda-twist-title">Office twist</b><small id="agenda-twist-copy">Loading…</small></div></div>
-    <div class="agenda-row"><span class="agenda-icon hot">${icon("eye")}</span><div><b>Hot bit</b><small id="agenda-hot-copy">Checking chatter…</small></div></div>
+    <div class="agenda-row"><span class="agenda-icon hot">${icon("eye")}</span><div><b>Hot spot</b><small id="agenda-hot-copy">Reading the room…</small></div></div>
   </div>
   <div class="agenda-divider"></div>
   <div class="agenda-stats">
@@ -185,7 +188,7 @@ const AGENDA_TEMPLATE = `
     <span><i class="stat-dot caught"></i><b id="agenda-exposures">0</b> times caught</span>
     <span><i class="stat-dot side"></i><b id="agenda-side-count">0/5</b> side jobs</span>
     <span><i class="stat-dot ai"></i><b id="agenda-ai-credits">2</b> AI credits</span>
-    <span><i class="stat-dot act"></i><b id="agenda-larp-chain">0</b> act chain</span>
+    <span><i class="stat-dot act"></i><b id="agenda-act-chain">0</b> act chain</span>
   </div>
 `;
 
@@ -216,6 +219,7 @@ export class GameUI {
     this.dialogueResolve = null;
     this._dialoguePromise = null;
     this.pauseOpen = false;
+    this.shiftModalOpen = false;
     this.endingOpen = false;
     this.endingSaved = false;
     this.minigameOpen = false;
@@ -233,6 +237,8 @@ export class GameUI {
     this.lastBreakCooldown = 0;
     this.lastRumorCooldown = 0;
     this.lastHeartbeatAt = 0;
+    this.noticeQueue = [];
+    this.noticeTimer = null;
     this.runMode = "standard";
     this.endingRecord = null;
     this.endingRecorded = false;
@@ -243,14 +249,7 @@ export class GameUI {
     this.root.innerHTML = `
       <div class="danger-vignette" id="vignette" aria-hidden="true"></div>
       <header class="hud hidden" id="hud">${HUD_TEMPLATE}</header>
-      <aside class="objective-card hidden" id="objective-card">${OBJECTIVE_TEMPLATE}</aside>
-      <aside class="agenda-card hidden" id="agenda-card">${AGENDA_TEMPLATE}</aside>
-      <aside class="minimap-card hidden" id="minimap-card" aria-label="Office minimap">
-        <div class="minimap-head"><span>FLOOR 3</span><span class="minimap-legend"><i></i>YOU</span></div>
-        <canvas id="minimap" width="576" height="352"></canvas>
-      </aside>
       <button class="prompt hidden" id="prompt" type="button"><span class="keycap">E</span><span id="prompt-label">Interact</span></button>
-      <div class="toasts" id="toasts" aria-live="polite"></div>
       <div class="touch-controls hidden" id="touch-controls" aria-label="Movement controls">
         <button type="button" data-dir="up" aria-label="Move up">▲</button>
         <button type="button" data-dir="left" aria-label="Move left">◀</button>
@@ -267,6 +266,23 @@ export class GameUI {
       <section class="pause-layer hidden" id="pause-layer" role="dialog" aria-modal="true">${PAUSE_TEMPLATE}</section>
       <section class="ending-layer hidden" id="ending-layer" role="dialog" aria-modal="true"></section>
       <section class="start-layer" id="start-layer">${START_TEMPLATE}</section>
+      <section class="modal-layer hidden" id="shift-modal" role="dialog" aria-modal="true" aria-label="Shift details">
+        <div class="modal-card shift-card">
+          <div class="modal-head"><div><div class="eyebrow">SHIFT DETAILS</div><h2>Today's Shift</h2></div><button class="hud-icon-btn" id="shift-close" type="button" aria-label="Close shift details">${icon("x")}</button></div>
+          <div class="shift-goal-strip">
+            <span><b>GOAL</b> Patch the report by 2:00 PM</span>
+            <span><b>LIMITS</b> Stress &lt; ${SHIFT_GOAL.stress} · Suspicion &lt; ${SHIFT_GOAL.suspicion}</span>
+          </div>
+          <div class="shift-body">
+            <div class="shift-agenda" id="agenda-card">${AGENDA_TEMPLATE}</div>
+            <aside class="shift-map" id="minimap-card" aria-label="Office minimap">
+              <div class="minimap-head"><span>FLOOR 3</span><span class="minimap-legend"><i></i>YOU</span></div>
+              <canvas id="minimap" width="576" height="352"></canvas>
+              <p>Yellow ring = next step.</p>
+            </aside>
+          </div>
+        </div>
+      </section>
       <section class="modal-layer hidden" id="leaderboard-modal" role="dialog" aria-modal="true">
         <div class="modal-card">
           <div class="modal-head"><div><div class="eyebrow">LOCAL HALL OF FAME</div><h2>Top Performers</h2></div><button class="hud-icon-btn" id="leaderboard-close" type="button" aria-label="Close leaderboard">${icon("x")}</button></div>
@@ -306,19 +322,20 @@ export class GameUI {
     this.minigameLayer = q("#minigame-layer");
     this.sidePanelEl = q("#side-panel");
     this.objectiveCard = q("#objective-card");
-    this.agendaCard = q("#agenda-card");
-    this.minimapCard = q("#minimap-card");
     this.minimapCanvas = q("#minimap");
     this.minimapContext = this.minimapCanvas.getContext("2d");
     this.vignetteEl = q("#vignette");
     this.promptEl = q("#prompt");
     this.promptLabel = q("#prompt-label");
-    this.toastsEl = q("#toasts");
+    this.hudNotice = q("#hud-notice");
     this.touchControls = q("#touch-controls");
     this.touchInteract = q("#touch-interact");
     this.btnDaily = q("#btn-daily");
     this.dailyShiftLabel = q("#daily-shift-label");
     this.btnCareer = q("#btn-career");
+    this.shiftModal = q("#shift-modal");
+    this.btnShift = q("#btn-shift");
+    this.shiftClose = q("#shift-close");
     this.leaderboardModal = q("#leaderboard-modal");
     this.leaderboardList = q("#leaderboard-list");
     this.careerModal = q("#career-modal");
@@ -330,14 +347,9 @@ export class GameUI {
     this.objectiveTag = q("#objective-tag");
     this.objectiveTitle = q("#objective-title");
     this.objectiveHint = q("#objective-hint");
-    this.goalFill = q("#goal-fill");
-    this.goalCount = q("#goal-count");
-    this.goalSuspicion = q("#goal-suspicion");
     this.goalStepReport = q("#goal-step-report");
     this.goalStepSuspicion = q("#goal-step-suspicion");
     this.goalStepStress = q("#goal-step-stress");
-    this.threatChip = q("#threat-chip");
-    this.deadlineChip = q("#deadline-chip");
     this.agendaAutomation = q("#agenda-automation");
     this.agendaAutomationCopy = q("#agenda-automation-copy");
     this.agendaAutomationBadge = q("#agenda-automation-badge");
@@ -352,7 +364,7 @@ export class GameUI {
     this.agendaDeceptions = q("#agenda-deceptions");
     this.agendaExposures = q("#agenda-exposures");
     this.agendaAiCredits = q("#agenda-ai-credits");
-    this.agendaLarpChain = q("#agenda-larp-chain");
+    this.agendaActChain = q("#agenda-act-chain");
     this.btnThreads = q("#btn-threads");
     this.btnSound = q("#btn-sound");
     this.btnMenu = q("#btn-menu");
@@ -370,6 +382,12 @@ export class GameUI {
     this.root.querySelector("#btn-start").addEventListener("click", () => this.startShift("standard"));
     this.btnDaily.addEventListener("click", () => this.startShift("daily"));
     this.btnCareer.addEventListener("click", () => this.openCareerModal());
+    this.btnShift.addEventListener("click", () => this.openShiftModal());
+    this.shiftClose.addEventListener("click", () => this.closeShiftModal());
+    this.shiftModal.addEventListener("click", (event) => {
+      if (event.target === this.shiftModal) this.closeShiftModal();
+    });
+    this.hudNotice.addEventListener("click", () => this._skipNotice());
     this.root.querySelector("#btn-leaderboard").addEventListener("click", () => this.openLeaderboardModal());
     this.root.querySelector("#leaderboard-close").addEventListener("click", () => this.closeLeaderboardModal());
     this.root.querySelector("#career-close").addEventListener("click", () => this.closeCareerModal());
@@ -448,9 +466,9 @@ export class GameUI {
         this._handlePropTask(propTaskButton.dataset.propId);
         return;
       }
-      const propLarpButton = event.target.closest("[data-prop-larp]");
-      if (propLarpButton) {
-        this._handlePropLarp(propLarpButton.dataset.propLarp);
+      const propActButton = event.target.closest("[data-prop-act]");
+      if (propActButton) {
+        this._handlePropAct(propActButton.dataset.propAct);
         return;
       }
       const automationButton = event.target.closest("[data-automation-option]");
@@ -497,7 +515,7 @@ export class GameUI {
   }
 
   _refreshPauseState() {
-    this.state.clockPaused = Boolean(this.dialogueOpen || this.pauseOpen || !this.state.running || this.endingOpen);
+    this.state.clockPaused = Boolean(this.dialogueOpen || this.pauseOpen || this.shiftModalOpen || !this.state.running || this.endingOpen);
   }
 
   canPlayerMove() {
@@ -507,6 +525,7 @@ export class GameUI {
       !this.clockPausedSafe() &&
       !this.dialogueOpen &&
       !this.pauseOpen &&
+      !this.shiftModalOpen &&
       !this.minigameOpen &&
       !this.sidePanel &&
       !this.flowLocked,
@@ -541,6 +560,10 @@ export class GameUI {
       }
       if (!this.leaderboardModal.classList.contains("hidden")) {
         this.closeLeaderboardModal();
+        return;
+      }
+      if (this.shiftModalOpen) {
+        this.closeShiftModal();
         return;
       }
       if (this.pauseOpen) {
@@ -595,6 +618,7 @@ export class GameUI {
     this.endingRecord = null;
     this.endingRecorded = false;
     this.pauseOpen = false;
+    this.shiftModalOpen = false;
     this.sidePanel = null;
     this.activeProp = null;
     this.activeThread = "ai";
@@ -609,17 +633,15 @@ export class GameUI {
 
     this._hardCloseDialogue();
     this.pauseLayer.classList.add("hidden");
+    this.shiftModal.classList.add("hidden");
     this.endingLayer.classList.add("hidden");
     this.endingLayer.innerHTML = "";
     this.sidePanelEl.classList.add("hidden");
     this.startLayer.classList.add("hidden");
     this.leaderboardModal.classList.add("hidden");
     this.careerModal.classList.add("hidden");
-    this.toastsEl.innerHTML = "";
+    this._clearNotices();
     this.hudEl.classList.remove("hidden");
-    this.objectiveCard.classList.remove("hidden");
-    this.agendaCard.classList.remove("hidden");
-    this.minimapCard.classList.remove("hidden");
     const touch = this.root.classList.contains("touch-device");
     this.touchControls.classList.toggle("hidden", !touch);
     this.scene?.resetScene();
@@ -646,6 +668,7 @@ export class GameUI {
     this.started = false;
     this.endingOpen = false;
     this.pauseOpen = false;
+    this.shiftModalOpen = false;
     this.sidePanel = null;
     this.activeProp = null;
     this.activeThread = "ai";
@@ -656,15 +679,13 @@ export class GameUI {
     this.endingLayer.classList.add("hidden");
     this.endingLayer.innerHTML = "";
     this.pauseLayer.classList.add("hidden");
+    this.shiftModal.classList.add("hidden");
     this.sidePanelEl.classList.add("hidden");
     this.hudEl.classList.add("hidden");
-    this.objectiveCard.classList.add("hidden");
-    this.agendaCard.classList.add("hidden");
-    this.minimapCard.classList.add("hidden");
     this.touchControls.classList.add("hidden");
     this.touchInteract.classList.add("hidden");
     this.promptEl.classList.add("hidden");
-    this.toastsEl.innerHTML = "";
+    this._clearNotices();
     this.startLayer.classList.remove("hidden");
     this.leaderboardModal.classList.add("hidden");
     this.careerModal.classList.add("hidden");
@@ -675,7 +696,7 @@ export class GameUI {
   }
 
   openPause() {
-    if (!this.state.running || this.state.ended || this.pauseOpen || this.dialogueOpen || this.minigameOpen) return;
+    if (!this.state.running || this.state.ended || this.pauseOpen || this.dialogueOpen || this.minigameOpen || this.shiftModalOpen || this.flowLocked) return;
     this.pauseOpen = true;
     this.pauseLayer.classList.remove("hidden");
     this._refreshPauseState();
@@ -688,6 +709,28 @@ export class GameUI {
     if (!this.pauseOpen) return;
     this.pauseOpen = false;
     this.pauseLayer.classList.add("hidden");
+    this._refreshPauseState();
+    this._renderPrompt();
+    this.audio.play("click");
+  }
+
+  openShiftModal() {
+    if (!this.state.running || this.state.ended || this.shiftModalOpen || this.dialogueOpen || this.minigameOpen || this.pauseOpen || this.flowLocked) return;
+    this.closeSidePanel(false);
+    this.shiftModalOpen = true;
+    this.shiftModal.classList.remove("hidden");
+    this._refreshPauseState();
+    this._renderPrompt();
+    this.refreshHud(true);
+    this.updateMinimap();
+    this.audio.play("open");
+    window.setTimeout(() => this.shiftClose?.focus(), 30);
+  }
+
+  closeShiftModal() {
+    if (!this.shiftModalOpen) return;
+    this.shiftModalOpen = false;
+    this.shiftModal.classList.add("hidden");
     this._refreshPauseState();
     this._renderPrompt();
     this.audio.play("click");
@@ -745,7 +788,7 @@ export class GameUI {
       ["Daily shift", dailyStatus],
     ];
     const totals = [
-      ["LARP bits", career.totals.larpBits],
+      ["Cover acts", career.totals.actBits],
       ["Side jobs", career.totals.tasks],
       ["Directives", career.totals.directives],
       ["AI prompts", career.totals.aiPrompts],
@@ -1354,7 +1397,7 @@ export class GameUI {
           <div class="ai-quick-head">QUICK ACTIONS</div>
           <div class="automation-options">${aiActions}</div>
         </div>
-        <div class="panel-footnote">${icon("clock")}<span>Tasks and LARP bits reset idle pressure. The shift clock keeps moving.</span></div>
+        <div class="panel-footnote">${icon("clock")}<span>Tasks and cover acts reset idle pressure. The shift clock keeps moving.</span></div>
       </div>
     `;
   }
@@ -1365,7 +1408,7 @@ export class GameUI {
     if (!meta) return;
     const task = meta.taskId ? TASKS[meta.taskId] : null;
     const taskStatus = task ? this.state.getSideTaskStatus(task.id) : null;
-    const uses = this.state.larpUses[propId] ?? 0;
+    const uses = this.state.actUses[propId] ?? 0;
     const hot = this.state.hotProp === propId;
     const managerSees = this.state.lastContext.managerSees;
     const jessicaSees = this.state.lastContext.jessicaSees;
@@ -1414,31 +1457,31 @@ export class GameUI {
     }
 
     const watcherCopy = managerSees
-      ? "Michael is watching. LARP now earns Reputation and clears Suspicion."
+      ? "Michael is watching. A cover act earns Reputation and clears Suspicion."
       : jessicaSees
-        ? "Jessica is watching. LARP now earns cover."
-        : "Nobody official is watching. LARP now relieves Stress.";
+        ? "Jessica is watching. A cover act earns cover."
+        : "Nobody official is watching. A cover act relieves Stress.";
     const usageCopy = uses === 0
-      ? "Fresh bit. Full effect."
+      ? "Fresh act. Full effect."
       : uses === 1
-        ? "Stale bit. Weaker effect and a little risk."
-        : "Overused. This bit now creates Suspicion.";
+        ? "Stale act. Weaker effect and a little risk."
+        : "Overused. This act now creates Suspicion.";
 
     this.sidePanelEl.innerHTML = `
       <div class="panel-head">
-        <div><div class="eyebrow">PROP INTERACTION${hot ? " · HOT BIT" : ""}</div><h2>${icon(hot ? "star" : "mask")} ${escapeHtml(meta.name)}</h2></div>
+        <div><div class="eyebrow">PROP INTERACTION${hot ? " · HOT SPOT" : ""}</div><h2>${icon(hot ? "star" : "mask")} ${escapeHtml(meta.name)}</h2></div>
         <button class="hud-icon-btn" type="button" data-panel-close aria-label="Close prop panel">${icon("x")}</button>
       </div>
       <div class="panel-scroll">
         ${taskHtml}
         ${utilityHtml}
-        <div class="automation-box prop-larp-box ${hot ? "is-hot" : ""}">
-          <div class="automation-head"><span class="eyebrow">LARP BIT</span><span class="status-pill ${hot ? "is-warn" : ""}">${hot ? "HOT" : `USED ${uses}`}</span></div>
-          <strong>${escapeHtml(meta.larpShort)}</strong>
-          <p>${escapeHtml(meta.larpScene?.prompt ?? meta.larp)}</p>
-          <p class="prop-usage-copy">${escapeHtml(usageCopy)} Watched bits build cover; unseen bits melt Stress. Different props chain a streak.</p>
-          <button class="prop-action-btn is-larp" type="button" data-prop-larp="${propId}">
-            ${icon("mask")}<span>CHOOSE YOUR BIT</span>
+        <div class="automation-box prop-act-box ${hot ? "is-hot" : ""}">
+          <div class="automation-head"><span class="eyebrow">COVER ACT</span><span class="status-pill ${hot ? "is-warn" : ""}">${hot ? "HOT" : `USED ${uses}`}</span></div>
+          <strong>${escapeHtml(meta.actShort)}</strong>
+          <p>${escapeHtml(meta.actScene?.prompt ?? meta.act)}</p>
+          <p class="prop-usage-copy">${escapeHtml(usageCopy)} Watched acts build cover; unseen acts melt Stress. Different props chain a streak.</p>
+          <button class="prop-action-btn is-act" type="button" data-prop-act="${propId}">
+            ${icon("mask")}<span>CHOOSE COVER ACT</span>
           </button>
         </div>
         <div class="panel-footnote">${icon("eye")}<span>${escapeHtml(watcherCopy)} Risk: ${escapeHtml(meta.risk)}.</span></div>
@@ -1447,7 +1490,7 @@ export class GameUI {
   }
 
   openThreads(threadId = this.activeThread || "ai") {
-    if (!this.state.running || this.state.ended || this.dialogueOpen || this.minigameOpen || this.pauseOpen) return;
+    if (!this.state.running || this.state.ended || this.dialogueOpen || this.minigameOpen || this.pauseOpen || this.shiftModalOpen || this.flowLocked) return;
     this.activeThread = threadId;
     this.activeProp = null;
     this.sidePanel = "threads";
@@ -1507,11 +1550,11 @@ export class GameUI {
       </div>
       <div class="thread-notes">
         <span>TWIST · ${escapeHtml(this.state.twist.title)}</span>
-        <span>HOT BIT · ${escapeHtml(this.state.getHotPropName())}</span>
+        <span>HOT SPOT · ${escapeHtml(this.state.getHotPropName())}</span>
       </div>
       <div class="panel-scroll thread-scroll">${messagesHtml}</div>
       ${isAi ? `<div class="thread-ai-composer">${this._aiPromptFormHtml()}</div>` : ""}
-      <div class="panel-footnote">${icon("chat")}<span>${isAi ? "Prompts and quick actions share credits. Three uses trigger an AI Audit." : "Threads record intro choices, quick chats, events, and watched LARP bits. Press C anytime."}</span></div>
+      <div class="panel-footnote">${icon("chat")}<span>${isAi ? "Prompts and quick actions share credits. Three uses trigger an AI Audit." : "Threads record intro choices, quick chats, events, and watched cover acts. Press C anytime."}</span></div>
     `;
   }
 
@@ -1713,7 +1756,7 @@ export class GameUI {
     this._renderPrompt();
   }
 
-  async _handlePropLarp(propId) {
+  async _handlePropAct(propId) {
     if (this.flowLocked || this.minigameOpen) return;
     const meta = PROP_META[propId];
     if (!meta) return;
@@ -1721,8 +1764,8 @@ export class GameUI {
     this.closeSidePanel(false);
     const hot = this.state.hotProp === propId;
     try {
-      if (this.state.larpCooldown > 0) {
-        const cooldownResult = this.state.performLarp(propId);
+      if (this.state.actCooldown > 0) {
+        const cooldownResult = this.state.performAct(propId);
         if (cooldownResult) {
           this._playResultSound(cooldownResult);
           this._drainNotices();
@@ -1731,18 +1774,18 @@ export class GameUI {
           this._hardCloseDialogue();
         }
       } else {
-        const scene = meta.larpScene;
+        const scene = meta.actScene;
         let choiceId = null;
         if (scene?.choices?.length) {
           choiceId = await this._chooseDialogue({
             speaker: "narrator",
-            eyebrow: `LARP BIT · ${meta.name.toUpperCase()}${hot ? " · HOT" : ""}`,
+            eyebrow: `COVER ACT · ${meta.name.toUpperCase()}${hot ? " · HOT" : ""}`,
             text: scene.prompt,
             choices: scene.choices,
           });
         }
         if (!scene?.choices?.length || choiceId) {
-          const result = this.state.performLarp(propId, choiceId);
+          const result = this.state.performAct(propId, choiceId);
           if (result) {
             this._playResultSound(result);
             this._drainNotices();
@@ -1753,7 +1796,7 @@ export class GameUI {
         }
       }
     } catch (error) {
-      console.error("LARP action failed", error);
+      console.error("Cover act failed", error);
       this._hardCloseDialogue();
     } finally {
       this.flowLocked = false;
@@ -1886,17 +1929,42 @@ export class GameUI {
     }
   }
 
-  _toast({ title, message, tone = "info", type = "" }) {
-    const toast = document.createElement("div");
+  _clearNotices() {
+    this.noticeQueue = [];
+    if (this.noticeTimer) {
+      window.clearTimeout(this.noticeTimer);
+      this.noticeTimer = null;
+    }
+    this.hudNotice?.classList.add("hidden");
+    this.objectiveCard?.classList.remove("hidden");
+  }
+
+  _showNextNotice() {
+    this.noticeTimer = null;
+    const notice = this.noticeQueue.shift();
+    if (!notice || !this.started || !this.hudNotice) {
+      this.hudNotice?.classList.add("hidden");
+      this.objectiveCard?.classList.remove("hidden");
+      return;
+    }
+    const fallbackIcon = notice.tone === "good" ? "check" : notice.tone === "bad" || notice.tone === "warning" ? "alert" : "clock";
+    this.objectiveCard.classList.add("hidden");
+    this.hudNotice.className = `hud-notice tone-${notice.tone}`;
+    this.hudNotice.innerHTML = `<span class="hud-notice-icon">${icon(notice.icon || fallbackIcon)}</span><b>${escapeHtml(notice.title)}</b><span>${escapeHtml(notice.message)}</span>`;
+    this.hudNotice.classList.remove("hidden");
+    this.noticeTimer = window.setTimeout(() => this._showNextNotice(), 2800);
+  }
+
+  _skipNotice() {
+    if (!this.hudNotice || this.hudNotice.classList.contains("hidden")) return;
+    if (this.noticeTimer) window.clearTimeout(this.noticeTimer);
+    this._showNextNotice();
+  }
+
+  _toast({ title, message, tone = "info", type = "", icon: iconName = "" }) {
     const resolvedTone = type === "success" ? "good" : type === "danger" ? "bad" : tone;
-    const toastIcon = resolvedTone === "good" ? "check" : resolvedTone === "bad" ? "alert" : resolvedTone === "warning" ? "alert" : "clock";
-    toast.className = `toast tone-${resolvedTone}`;
-    toast.innerHTML = `<span class="toast-icon">${icon(toastIcon)}</span><span class="toast-copy"><b>${escapeHtml(title)}</b><small>${escapeHtml(message)}</small></span><button type="button" aria-label="Dismiss notification">×</button>`;
-    const dismiss = () => toast.remove();
-    toast.querySelector("button").addEventListener("click", dismiss);
-    while (this.toastsEl.children.length >= 4) this.toastsEl.firstElementChild.remove();
-    this.toastsEl.appendChild(toast);
-    window.setTimeout(dismiss, 4400);
+    this.noticeQueue.push({ title, message, tone: resolvedTone, icon: iconName });
+    if (!this.noticeTimer) this._showNextNotice();
   }
 
   _flashDanger() {
@@ -1949,32 +2017,22 @@ export class GameUI {
       this.objectiveCard.classList.toggle("is-urgent", Boolean(objective.urgent));
     }
     const goal = this.state.getGoalProgress();
-    this.goalFill.style.width = `${goal.stressProgress}%`;
-    this.goalCount.textContent = `STRESS ${goal.stress} / ${goal.stressLimit}`;
-    this.goalSuspicion.textContent = `SUSPICION ${goal.suspicion} / ${goal.suspicionLimit}`;
-    this.goalStepReport.classList.toggle("is-done", goal.automationState === "done");
-    this.goalStepReport.classList.toggle("is-missed", goal.automationState === "failed");
+    const autoStatus = this.state.getAutomationStatus();
+    this.goalStepReport.classList.toggle("is-done", autoStatus.state === "done");
+    this.goalStepReport.classList.toggle("is-missed", autoStatus.state === "failed");
     this.goalStepReport.querySelector("span").textContent =
-      goal.automationState === "done"
-        ? "Report automated"
-        : goal.automationState === "failed"
-          ? "Report deadline missed"
-          : "Automate report by 2:00";
+      autoStatus.state === "done"
+        ? "Report done"
+        : autoStatus.state === "failed"
+          ? "Report late"
+          : "Report by 2:00";
     this.goalStepSuspicion.classList.toggle("is-done", goal.suspicionMet);
     this.goalStepSuspicion.classList.toggle("is-missed", !goal.suspicionMet);
-    this.goalStepSuspicion.querySelector("span").textContent = `Suspicion ${goal.suspicion} / ${goal.suspicionLimit}`;
+    this.goalStepSuspicion.querySelector("span").textContent = `Suspicion ${goal.suspicion}/${goal.suspicionLimit}`;
     this.goalStepStress.classList.toggle("is-done", goal.stressMet);
     this.goalStepStress.classList.toggle("is-missed", !goal.stressMet);
-    this.goalStepStress.querySelector("span").textContent = `Stress ${goal.stress} / ${goal.stressLimit}`;
+    this.goalStepStress.querySelector("span").textContent = `Stress ${goal.stress}/${goal.stressLimit}`;
     this.objectiveCard.classList.toggle("is-complete", goal.complete);
-    const autoStatus = this.state.getAutomationStatus();
-    this.deadlineChip.classList.toggle("hidden", autoStatus.state !== "due");
-    this.deadlineChip.classList.toggle("is-urgent", this.state.clock >= 13 * 60 + 30);
-    this.deadlineChip.querySelector("span").textContent = `DUE ${formatShortTime(this.state.automationDue)}`;
-
-    const threat = this._threatState();
-    this.threatChip.className = `threat-chip is-${threat.tone}`;
-    this.threatChip.querySelector("span").textContent = threat.label;
 
     const handledEvents = this.state.getEventsHandled();
     const totalEvents = this.state.eventDeck.length;
@@ -1993,7 +2051,7 @@ export class GameUI {
       directiveSignature,
       sideDone,
       this.state.aiCredits,
-      this.state.larpStreak,
+      this.state.actStreak,
       this.state.successfulDeceptions,
       this.state.exposureEvents,
     ].join("|");
@@ -2022,7 +2080,7 @@ export class GameUI {
           return `
             <div class="directive-item ${directive.done ? "is-done" : ""}" title="${escapeHtml(directive.description)}">
               <span class="directive-mark">${directive.done ? icon("check") : ""}</span>
-              <div class="directive-copy"><b>${escapeHtml(directive.title)}</b><small>${escapeHtml(directive.description)}</small></div>
+              <div class="directive-copy"><b>${escapeHtml(directive.title)}</b></div>
               <span class="directive-progress">${progress}/${directive.target}</span>
             </div>`;
         })
@@ -2031,14 +2089,14 @@ export class GameUI {
       this.agendaTwistCopy.textContent = this.state.twist.short;
       this.agendaTwistCopy.title = this.state.twist.description;
       const hotName = this.state.getHotPropName();
-      const hotCopy = `${hotName} — LARP it while Michael or Jessica is watching.`;
+      const hotCopy = `${hotName} — perform while Michael or Jessica watches.`;
       this.agendaHotCopy.textContent = hotCopy;
       this.agendaHotCopy.title = hotCopy;
       this.agendaDeceptions.textContent = String(this.state.successfulDeceptions);
       this.agendaExposures.textContent = String(this.state.exposureEvents);
       this.agendaSideCount.textContent = `${sideDone}/${SIDE_TASK_IDS.length}`;
       this.agendaAiCredits.textContent = String(this.state.aiCredits);
-      this.agendaLarpChain.textContent = String(this.state.larpStreak);
+      this.agendaActChain.textContent = String(this.state.actStreak);
     }
 
     const vignetteStrength = Math.max(
@@ -2105,7 +2163,7 @@ export class GameUI {
   }
 
   updateMinimap() {
-    if (!this.minimapContext) return;
+    if (!this.minimapContext || !this.shiftModalOpen) return;
     const context = this.minimapContext;
     const canvas = this.minimapCanvas;
     const scale = canvas.width / WORLD.width;
@@ -2238,11 +2296,11 @@ export class GameUI {
     const endedEarly = ending.finalMinute < SHIFT_END;
     const metaStats = [
       ["DIRECTIVES", `${stats.directivesCompleted ?? 0}/${stats.directivesTotal ?? 0}`],
-      ["LARP BITS", `${stats.larpBits ?? 0} · chain ${stats.larpStreak ?? 0}`],
+      ["COVER ACTS", `${stats.actBits ?? 0} · chain ${stats.actStreak ?? 0}`],
       ["SIDE JOBS", `${stats.sideTasksCompleted ?? 0}/${SIDE_TASK_IDS.length}`],
       ["AI PROMPTS", String(stats.aiUses ?? 0)],
       ["CHAT LOG", `${stats.chatMessages ?? 0} msgs`],
-      ["HOT BIT", PROP_META[stats.hotProp]?.name ?? "—"],
+      ["HOT SPOT", PROP_META[stats.hotProp]?.name ?? "—"],
     ];
     const metaHtml = metaStats
       .map(

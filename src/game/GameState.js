@@ -140,11 +140,11 @@ export class GameState {
     this.idleSeconds = 0;
     this.activityCount = 0;
     this.lastActivityLabel = "Clocked in";
-    this.larpUses = {};
-    this.larpStreak = 0;
-    this.bestLarpStreak = 0;
-    this.lastLarpProp = null;
-    this.larpCooldown = 0;
+    this.actUses = {};
+    this.actStreak = 0;
+    this.bestActStreak = 0;
+    this.lastActProp = null;
+    this.actCooldown = 0;
     this.lastPrank = null;
     this.chatHistory = this._initialChatHistory();
 
@@ -217,7 +217,7 @@ export class GameState {
     const sideDone = SIDE_TASK_IDS.filter((taskId) => this.sideTasks[taskId] === "done").length;
     switch (id) {
       case "hot_act":
-        return this.flags.hotBitWatched ? 1 : 0;
+        return this.flags.hotSpotWatched ? 1 : 0;
       case "cabinet_fiddler":
         return this.sideTasks.caper === "done" ? 1 : 0;
       case "ai_whisperer":
@@ -231,7 +231,7 @@ export class GameState {
       case "clean_operator":
         return this.clock >= SHIFT_END && this.exposureEvents === 0 && this.suspicion < 40 ? 1 : 0;
       case "method_actor":
-        return Math.min(Math.max(this.larpStreak, this.bestLarpStreak), SHIFT_DIRECTIVES.method_actor?.target ?? 3);
+        return Math.min(Math.max(this.actStreak, this.bestActStreak), SHIFT_DIRECTIVES.method_actor?.target ?? 3);
       case "spin_doctor":
         return this.sideTasks.spin === "done" ? 1 : 0;
       default:
@@ -951,7 +951,7 @@ export class GameState {
         : this.lastContext.jessicaSees
           ? "Jessica is nearby."
           : "Nobody official is in sight.";
-      const text = `${next ? `Next risk: ${next.title}.` : "No more scheduled complications."} Hot bit: ${this.getHotPropName()}. ${watcher}`;
+      const text = `${next ? `Next risk: ${next.title}.` : "No more scheduled complications."} Hot spot: ${this.getHotPropName()}. ${watcher}`;
       result = this.applyEffects({ stress: -2, suspicion: -1 }, text, "good");
       this.recordChat("ai", "you", "Scan the floor for risks.");
       this.recordChat("ai", "ai", text);
@@ -1029,7 +1029,7 @@ export class GameState {
     if (this.lastContext.watchedAtBreak || this.lastContext.managerSees) return "Michael has eyes on you right now.";
     if (this.lastContext.hrAtBreak || this.lastContext.jessicaSees) return "Jessica is close enough to hear a bad excuse.";
     if (this.lastContext.loitering) return "You are standing still in Michael's sightline. Move or start a bit.";
-    return "Nobody official is in sight. The coast is clear for a quick LARP or side job.";
+    return "Nobody official is in sight. The coast is clear for a quick cover act or side job.";
   }
 
   askAi(rawPrompt) {
@@ -1063,7 +1063,7 @@ export class GameState {
     let tone = "neutral";
 
     if (/(watch|safe|who|michael|jessica|seen|risk)/.test(lower)) {
-      reply = `${this._aiWatcherSummary()} ${next ? `Next logged complication: ${next.title}.` : "No scheduled complications remain."} Hot bit: ${this.getHotPropName()}.`;
+      reply = `${this._aiWatcherSummary()} ${next ? `Next logged complication: ${next.title}.` : "No scheduled complications remain."} Hot spot: ${this.getHotPropName()}.`;
       tone = "good";
     } else if (/(roast|joke|funny|insult|mock)/.test(lower)) {
       const roast = this.productivity < 20
@@ -1101,7 +1101,7 @@ export class GameState {
       if (!this.automationDone && !this.automationFailed) advice.push("Automate the report before 2:00");
       if (this.stress >= 60) advice.push("grab a break or inspect the plant");
       if (remainingTasks.length) advice.push(`try ${TASKS[remainingTasks[0]].short}`);
-      advice.push(`pull a LARP at the ${this.getHotPropName()}`);
+      advice.push(`pull a cover act at the ${this.getHotPropName()}`);
       reply = `Plan: ${advice.join(", then ")}. ${this._aiWatcherSummary()}`;
       tone = "good";
     } else {
@@ -1350,7 +1350,7 @@ export class GameState {
     const intel = next ? `Next risk: ${next.title}.` : "No scheduled risks left. The gossip is about you now.";
     const text = watched
       ? `You and a passing manager dissect the ${this.getHotPropName()} like it is a quarterly priority. ${intel}`
-      : `Two interns whisper that the ${this.getHotPropName()} is today's hot bit. You trade one rumour you invented in the elevator. ${intel}`;
+      : `Two interns whisper that the ${this.getHotPropName()} is today's hot spot. You trade one rumour you invented in the elevator. ${intel}`;
     const result = this.applyEffects(
       watched
         ? { reputation: 2, suspicion: -2, stress: -2, flags: { rumorIntel: true } }
@@ -1363,34 +1363,34 @@ export class GameState {
     return result;
   }
 
-  performLarp(propId, approachId = null) {
+  performAct(propId, approachId = null) {
     const meta = PROP_META[propId];
     if (!meta || !this.running || this.ended) return null;
     if (!this.introComplete) {
       return { text: "Not now. Michael is waiting for your check-in.", changes: [], tone: "neutral" };
     }
-    if (this.larpCooldown > 0) {
+    if (this.actCooldown > 0) {
       return {
-        text: "Give the bit a second to breathe before you do it again.",
+        text: "Give the act a second to breathe before you do it again.",
         changes: [],
         tone: "neutral",
       };
     }
 
-    const previousUses = this.larpUses[propId] ?? 0;
+    const previousUses = this.actUses[propId] ?? 0;
     const managerSees = this.lastContext.managerSees;
     const jessicaSees = this.lastContext.jessicaSees;
     const watched = managerSees || jessicaSees;
     const hot = propId === this.hotProp;
-    const scene = meta.larpScene;
+    const scene = meta.actScene;
     const approach = scene?.choices.find((choice) => choice.id === approachId) ?? scene?.choices?.[0] ?? null;
-    const flavor = approach?.flavor ?? meta.larp;
+    const flavor = approach?.flavor ?? meta.act;
     const bold = ["BOLD", "RISKY"].includes(approach?.tag);
     const cautious = approach?.tag === "SAFE";
-    const streak = this.lastLarpProp === propId ? 1 : Math.min(5, this.larpStreak + 1);
-    const larpBonus = this.twist?.modifiers?.larpBonus ?? 0;
+    const streak = this.lastActProp === propId ? 1 : Math.min(5, this.actStreak + 1);
+    const actBonus = this.twist?.modifiers?.actBonus ?? 0;
     const hotBonus = hot ? 1 + (this.twist?.modifiers?.hotspotBonus ?? 0) : 0;
-    const stressBonus = this.twist?.modifiers?.larpStressBonus ?? 0;
+    const stressBonus = this.twist?.modifiers?.actStressBonus ?? 0;
     const chain = Math.min(3, Math.max(0, streak - 1));
     let result;
     let tone;
@@ -1413,10 +1413,10 @@ export class GameState {
       const watchers = [managerSees ? "Michael" : null, jessicaSees ? "Jessica" : null].filter(Boolean).join(" and ");
       result = this.applyEffects(
         {
-          reputation: Math.max(1, 3 + larpBonus + hotBonus + chain + (bold ? 2 : 0) - (cautious ? 1 : 0)),
-          suspicion: -(3 + larpBonus + hotBonus + chain) + (bold ? 2 : 0),
+          reputation: Math.max(1, 3 + actBonus + hotBonus + chain + (bold ? 2 : 0) - (cautious ? 1 : 0)),
+          suspicion: -(3 + actBonus + hotBonus + chain) + (bold ? 2 : 0),
           stress: (hot ? -1 : 1) + (cautious ? -2 : 0),
-          flags: hot ? { hotBitWatched: true } : undefined,
+          flags: hot ? { hotSpotWatched: true } : undefined,
         },
         `${watchers} ${watchers.includes(" and ") ? "watch" : "watches"} you ${flavor}. It reads as work.`,
         "good",
@@ -1434,15 +1434,15 @@ export class GameState {
       tone = "good";
     }
 
-    this.larpUses[propId] = previousUses + 1;
-    this.lastLarpProp = propId;
-    this.larpStreak = streak;
-    this.bestLarpStreak = Math.max(this.bestLarpStreak, streak);
-    this.larpCooldown = 1.8;
-    this._touchActivity(`LARP: ${meta.name}`);
+    this.actUses[propId] = previousUses + 1;
+    this.lastActProp = propId;
+    this.actStreak = streak;
+    this.bestActStreak = Math.max(this.bestActStreak, streak);
+    this.actCooldown = 1.8;
+    this._touchActivity(`Cover act: ${meta.name}`);
     result.tone = tone;
     result.speaker = managerSees ? "michael" : jessicaSees ? "jessica" : "narrator";
-    result.larp = { propId, approachId: approach?.id ?? null, hot, watched, streak, uses: previousUses + 1 };
+    result.act = { propId, approachId: approach?.id ?? null, hot, watched, streak, uses: previousUses + 1 };
 
     if (watched) {
       const observation = previousUses === 0
@@ -1485,7 +1485,7 @@ export class GameState {
     };
 
     if (this.breakCooldown > 0) this.breakCooldown = Math.max(0, this.breakCooldown - step);
-    if (this.larpCooldown > 0) this.larpCooldown = Math.max(0, this.larpCooldown - step);
+    if (this.actCooldown > 0) this.actCooldown = Math.max(0, this.actCooldown - step);
     if (this.rumorCooldown > 0) this.rumorCooldown = Math.max(0, this.rumorCooldown - step);
 
     if (this.introComplete) {
@@ -1504,7 +1504,7 @@ export class GameState {
         if (this.idleSeconds >= 8) {
           const visible = managerSees || jessicaSees;
           this.suspicion = clamp(this.suspicion + (visible ? 1.45 : 0.65) * idleScale * suspicionGain * step);
-          this.larpStreak = 0;
+          this.actStreak = 0;
         }
       }
 
@@ -1523,11 +1523,11 @@ export class GameState {
 
       if (this.idleSeconds >= 4 && !this.flags.idleWarn4) {
         this.flags.idleWarn4 = true;
-        this.notice("warning", "People are noticing", "You've gone quiet. LARP, chat, prompt the AI, or start a side job.", "warning");
+        this.notice("warning", "People are noticing", "You've gone quiet. Use a prop, chat, prompt the AI, or start a side job.", "warning");
       }
       if (this.idleSeconds >= 8 && !this.flags.idleWarn8) {
         this.flags.idleWarn8 = true;
-        this.notice("danger", "Idling flagged", "Standing still now burns Stress and Suspicion. Your LARP chain is broken.", "bad");
+        this.notice("danger", "Idling flagged", "Standing still now burns Stress and Suspicion. Your cover-act chain is broken.", "bad");
       }
     }
 
@@ -1695,8 +1695,8 @@ export class GameState {
         idleSeconds: Math.round(this.idleSeconds),
         sideTasks: { ...this.sideTasks },
         sideTasksCompleted: SIDE_TASK_IDS.filter((id) => this.sideTasks[id] === "done").length,
-        larpBits: Object.values(this.larpUses).reduce((total, uses) => total + uses, 0),
-        larpStreak: this.bestLarpStreak,
+        actBits: Object.values(this.actUses).reduce((total, uses) => total + uses, 0),
+        actStreak: this.bestActStreak,
         directivesCompleted,
         directivesTotal,
         directives: directives.map((directive) => ({ id: directive.id, title: directive.title, done: directive.done })),
@@ -1719,74 +1719,72 @@ export class GameState {
   getObjective() {
     if (!this.running) {
       return {
-        title: "Automate the report",
-        hint: "Clear the core deliverable, work props, and survive to 5:00.",
+        title: "Patch the report",
+        hint: "Press Start Shift.",
         tag: "SHIFT GOAL",
       };
     }
     if (!this.introComplete) {
       if (this.introStage === "michael") {
-        return { title: "Talk to Michael", hint: "Walk up and press E.", tag: "STEP 1 / 3" };
+        return { title: "Talk to Michael", hint: "Walk up and press E.", tag: "STEP 1 / 5" };
       }
       if (this.introStage === "alex") {
-        return { title: "Answer Alex", hint: "He's heading to your desk.", tag: "STEP 2 / 3" };
+        return { title: "Answer Alex", hint: "Find Alex and press E.", tag: "STEP 2 / 5" };
       }
-      return { title: "Get your assignment", hint: "Michael has a 2:00 PM deadline.", tag: "STEP 3 / 3" };
+      return { title: "Get your assignment", hint: "Return to Michael and press E.", tag: "STEP 3 / 5" };
+    }
+    const goal = this.getGoalProgress();
+    if (this.stress >= SHIFT_GOAL.stress) {
+      return {
+        title: "Take a break",
+        hint: "Use the break station in the bottom-right room.",
+        tag: "COOL DOWN",
+        urgent: true,
+      };
+    }
+    if (this.suspicion >= SHIFT_GOAL.suspicion) {
+      return {
+        title: "Lay low",
+        hint: "Avoid Michael and Jessica. Use an alibi or unseen prop.",
+        tag: "LAY LOW",
+        urgent: true,
+      };
     }
     if (this.idleSeconds >= 4) {
       return {
-        title: "Look busy",
-        hint: "LARP, chat, prompt the AI, or start a side job. Idling now burns Stress fast.",
-        tag: "IDLE PRESSURE",
+        title: "Start an activity",
+        hint: "Idle raises Stress. Use a prop, chat, or open a job.",
+        tag: "LOOK BUSY",
         urgent: this.idleSeconds >= 8,
-      };
-    }
-    const goal = this.getGoalProgress();
-    if (goal.complete) {
-      const directives = this.getDirectiveCounts();
-      return {
-        title: "Work the room until 5:00",
-        hint: `Report secured. Close directives (${directives.completed}/${directives.total}), raid the manager office, or chase a higher grade.`,
-        tag: "GOALS MET",
-      };
-    }
-    if (this.automationDone && !goal.stressMet) {
-      return {
-        title: "Cool down before 5:00",
-        hint: "Visit the break station. Watch for Michael.",
-        tag: "DAMAGE CONTROL",
-        urgent: true,
-      };
-    }
-    if (this.automationDone && !goal.suspicionMet) {
-      return {
-        title: "Lay low until 5:00",
-        hint: `Suspicion is ${goal.suspicion}. Avoid Michael and Jessica.`,
-        tag: "DAMAGE CONTROL",
-        urgent: true,
       };
     }
     if (this.automationAssigned && !this.automationDone && !this.automationFailed) {
       return {
-        title: "Automate the report",
-        hint: "Go to your desk and patch the script before 2:00.",
-        tag: "CORE DELIVERABLE",
+        title: "Patch the report",
+        hint: "Go to your desk and finish before 2:00 PM.",
+        tag: "STEP 4 / 5",
         urgent: this.clock >= AUTOMATION_DUE - 60,
       };
     }
     if (this.automationFailed) {
       return {
         title: "Survive until 5:00",
-        hint: "Deadline missed. Keep Stress and Suspicion under control.",
-        tag: "DAMAGE CONTROL",
+        hint: "Deadline missed. Keep Stress and Suspicion low.",
+        tag: "SURVIVE",
         urgent: true,
       };
     }
+    if (goal.complete) {
+      return {
+        title: "Survive until 5:00",
+        hint: "Main goal done. Stay calm until 5:00.",
+        tag: "STEP 5 / 5",
+      };
+    }
     return {
-      title: "Automate the report",
-      hint: "Use props for side jobs and LARP cover, and prompt NORTHSTAR AI before the clock runs out.",
-      tag: "SHIFT GOAL",
-      urgent: this.suspicion >= 65 || this.stress >= SHIFT_GOAL.stress,
+      title: "Survive until 5:00",
+      hint: `Keep Stress under ${SHIFT_GOAL.stress} and Suspicion under ${SHIFT_GOAL.suspicion}.`,
+      tag: "STEP 5 / 5",
     };
   }
 

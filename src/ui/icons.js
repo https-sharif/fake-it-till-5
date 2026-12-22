@@ -17,6 +17,7 @@ const PATHS = {
   volume: '<path d="M4 10v4h4l5 4V6l-5 4H4ZM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   mute: '<path d="M4 10v4h4l5 4V6l-5 4H4ZM16 9l6 6M22 9l-6 6"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   printer: '<path d="M7 8V3h10v5M7 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3"/><rect x="7" y="14" width="10" height="7"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-3-5.5 3 1-6.2L3 9.6l6.2-.9L12 3Z"/>',

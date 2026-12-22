@@ -255,21 +255,42 @@ test("shift goal tracks automation, suspicion, and stress", () => {
   assert.equal(goal.suspicionMet, true);
   assert.equal(goal.stressMet, true);
   assert.equal(goal.complete, true);
-  assert.match(state.getObjective().title, /Work the room until 5:00/);
-  assert.equal(state.getObjective().tag, "GOALS MET");
+  assert.match(state.getObjective().title, /Survive until 5:00/);
+  assert.equal(state.getObjective().tag, "STEP 5 / 5");
 
   state.stress = 75;
   assert.equal(state.getGoalProgress().stressMet, false);
-  assert.match(state.getObjective().title, /Cool down/);
+  assert.match(state.getObjective().title, /Take a break/);
+  assert.equal(state.getObjective().tag, "COOL DOWN");
 
   state.stress = 74;
   state.suspicion = 80;
   assert.equal(state.getGoalProgress().suspicionMet, false);
   assert.match(state.getObjective().title, /Lay low/);
+  assert.equal(state.getObjective().tag, "LAY LOW");
 
   state.suspicion = 79;
   state.finish("finish");
   assert.equal(state.ending.goalMet, true);
+});
+
+test("opening objective walks through three intro steps before the report", () => {
+  const state = new GameState(161);
+  state.startRun(161);
+  assert.deepEqual([state.getObjective().tag, state.getObjective().title], ["STEP 1 / 5", "Talk to Michael"]);
+  state.chooseIntroMichael("lie");
+  assert.deepEqual([state.getObjective().tag, state.getObjective().title], ["STEP 2 / 5", "Answer Alex"]);
+  state.chooseIntroAlex("confess");
+  assert.deepEqual([state.getObjective().tag, state.getObjective().title], ["STEP 3 / 5", "Get your assignment"]);
+  state.chooseIntroAssignment("accept");
+  assert.deepEqual([state.getObjective().tag, state.getObjective().title], ["STEP 4 / 5", "Patch the report"]);
+  state.automationDone = true;
+  state.suspicion = 20;
+  state.stress = 20;
+  assert.deepEqual([state.getObjective().tag, state.getObjective().title], ["STEP 5 / 5", "Survive until 5:00"]);
+  state.idleSeconds = 10;
+  state.stress = 75;
+  assert.equal(state.getObjective().title, "Take a break");
 });
 
 test("automation completed after the shift ends cannot change the result", () => {
@@ -309,7 +330,7 @@ test("burnout, exposure, and perfect scoring are bounded correctly", () => {
   perfect.startRun(3);
   completeIntro(perfect);
   perfect.directiveIds = ["hot_act", "cabinet_fiddler"];
-  perfect.flags = { ...perfect.flags, hotBitWatched: true };
+  perfect.flags = { ...perfect.flags, hotSpotWatched: true };
   perfect.sideTasks = { ...perfect.sideTasks, caper: "done" };
   Object.assign(perfect, {
     automationDone: true,
@@ -339,7 +360,7 @@ test("all six endings are defined and reachable through score state", () => {
   state.startRun(4);
   completeIntro(state);
   state.directiveIds = ["hot_act", "cabinet_fiddler"];
-  state.flags = { ...state.flags, hotBitWatched: true };
+  state.flags = { ...state.flags, hotSpotWatched: true };
   state.sideTasks = { ...state.sideTasks, caper: "done" };
   Object.assign(state, {
     automationDone: true,
@@ -369,7 +390,7 @@ test("seeded chat histories give every character a past and a present opener", (
   assert.ok(state.chatHistory.ai.length >= 3);
 });
 
-test("LARP scenes reward watched approaches, mark hot bits, chain props, and respect cooldown", () => {
+test("cover acts reward watched approaches, mark hot spots, chain props, and respect cooldown", () => {
   const state = new GameState(32);
   state.startRun(32);
   completeIntro(state, { alex: "confess" });
@@ -381,36 +402,36 @@ test("LARP scenes reward watched approaches, mark hot bits, chain props, and res
   state.lastContext = { ...state.lastContext, managerSees: true, jessicaSees: false };
   const michaelMessages = state.chatHistory.michael.length;
 
-  const watched = state.performLarp("office_plant", "consultant");
-  assert.equal(watched.larp.watched, true);
-  assert.equal(watched.larp.hot, true);
-  assert.equal(watched.larp.approachId, "consultant");
-  assert.equal(watched.larp.streak, 1);
-  assert.equal(state.flags.hotBitWatched, true);
+  const watched = state.performAct("office_plant", "consultant");
+  assert.equal(watched.act.watched, true);
+  assert.equal(watched.act.hot, true);
+  assert.equal(watched.act.approachId, "consultant");
+  assert.equal(watched.act.streak, 1);
+  assert.equal(state.flags.hotSpotWatched, true);
   assert.ok(state.reputation > 50);
   assert.ok(state.suspicion < 40);
   assert.equal(state.chatHistory.michael.length, michaelMessages + 1);
   assert.match(state.chatHistory.michael.at(-1).text, /brief the fern/i);
 
-  state.larpCooldown = 0;
+  state.actCooldown = 0;
   state.lastContext = { ...state.lastContext, managerSees: false, jessicaSees: false };
   const stressBefore = state.stress;
-  const unseen = state.performLarp("hr_filing", "decoy");
-  assert.equal(unseen.larp.watched, false);
-  assert.equal(unseen.larp.streak, 2);
-  assert.equal(state.bestLarpStreak, 2);
+  const unseen = state.performAct("hr_filing", "decoy");
+  assert.equal(unseen.act.watched, false);
+  assert.equal(unseen.act.streak, 2);
+  assert.equal(state.bestActStreak, 2);
   assert.ok(state.stress < stressBefore);
 
-  state.larpCooldown = 0;
-  const repeat = state.performLarp("hr_filing", "decoy");
-  assert.equal(repeat.larp.streak, 1);
+  state.actCooldown = 0;
+  const repeat = state.performAct("hr_filing", "decoy");
+  assert.equal(repeat.act.streak, 1);
   assert.equal(repeat.tone, "neutral");
 
-  state.larpCooldown = 1.8;
-  const usesBefore = state.larpUses.office_plant;
-  const cooldown = state.performLarp("office_plant", "consultant");
+  state.actCooldown = 1.8;
+  const usesBefore = state.actUses.office_plant;
+  const cooldown = state.performAct("office_plant", "consultant");
   assert.match(cooldown.text, /second to breathe/i);
-  assert.equal(state.larpUses.office_plant, usesBefore);
+  assert.equal(state.actUses.office_plant, usesBefore);
 });
 
 test("cabinet caper pays intel and AI credit when clear and exposes you when Michael watches", () => {
@@ -545,22 +566,22 @@ test("the third AI use queues an audit even after the complication deck is exhau
   assert.ok(state.notices.some((notice) => /AI usage flagged/i.test(notice.title)));
 });
 
-test("shift directives complete from watched LARPs, social chats, and side jobs", () => {
-  const larpState = new GameState(38);
-  larpState.startRun(38);
-  completeIntro(larpState, { alex: "confess" });
-  larpState.directiveIds = ["hot_act", "method_actor"];
-  assert.equal(larpState.getDirectiveCounts().completed, 0);
-  larpState.flags.hotBitWatched = true;
-  larpState.larpStreak = 3;
-  larpState.bestLarpStreak = 3;
-  larpState._checkDirectives();
-  assert.equal(larpState.getDirectiveProgress("hot_act"), 1);
-  assert.equal(larpState.getDirectiveProgress("method_actor"), 3);
-  assert.equal(larpState.getDirectiveCounts().completed, 2);
-  assert.equal(larpState.getDirectiveCounts().progress, 4);
-  assert.equal(larpState.getDirectiveCounts().target, 4);
-  assert.equal(larpState.notices.filter((notice) => notice.title.startsWith("Directive complete")).length, 2);
+test("shift directives complete from watched cover acts, social chats, and side jobs", () => {
+  const actState = new GameState(38);
+  actState.startRun(38);
+  completeIntro(actState, { alex: "confess" });
+  actState.directiveIds = ["hot_act", "method_actor"];
+  assert.equal(actState.getDirectiveCounts().completed, 0);
+  actState.flags.hotSpotWatched = true;
+  actState.actStreak = 3;
+  actState.bestActStreak = 3;
+  actState._checkDirectives();
+  assert.equal(actState.getDirectiveProgress("hot_act"), 1);
+  assert.equal(actState.getDirectiveProgress("method_actor"), 3);
+  assert.equal(actState.getDirectiveCounts().completed, 2);
+  assert.equal(actState.getDirectiveCounts().progress, 4);
+  assert.equal(actState.getDirectiveCounts().target, 4);
+  assert.equal(actState.notices.filter((notice) => notice.title.startsWith("Directive complete")).length, 2);
 
   const socialState = new GameState(39);
   socialState.startRun(39);

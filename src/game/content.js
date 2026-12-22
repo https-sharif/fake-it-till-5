@@ -80,7 +80,7 @@ export const NPC_PROFILES = {
   sarah: {
     bio: "Friendly coworker and the floor's unofficial news agency. Trades gossip for cover.",
     tell: "Twirls her badge when she knows something she should not.",
-    agenda: "Finish the campaign deck while finding out which prop is today's hot bit.",
+    agenda: "Finish the campaign deck while finding out which prop is today's hot spot.",
     history: [
       { from: "them", stamp: "YESTERDAY · 3:05 PM", text: "Did Finance really expense an office plant as 'growth'?" },
       { from: "them", stamp: "TODAY · 8:21 AM", text: "Coffee machine is on strike. The water cooler is staging a comeback." },
@@ -275,10 +275,10 @@ export const PROP_META = {
   meeting_projector: {
     name: "Meeting Room Tech",
     taskId: "projector",
-    larpShort: "Rehearse the demo",
-    larp: "rehearse a serious nod at the blank screen",
+    actShort: "Rehearse the demo",
+    act: "rehearse a serious nod at the blank screen",
     risk: "Low · visible work",
-    larpScene: {
+    actScene: {
       prompt: "The projector is blank and the meeting is in twenty minutes. Who is your character?",
       choices: [
         { id: "director", label: "The auteur: 'We are going minimal this quarter.'", tag: "BOLD", hint: "Watched: strong cover · Unseen: pure theatre", flavor: "declare the blank screen a bold creative choice" },
@@ -290,10 +290,10 @@ export const PROP_META = {
   hr_filing: {
     name: "People Ops Files",
     taskId: "filing",
-    larpShort: "Audit a binder",
-    larp: "audit a binder titled 'Do Not Audit'",
+    actShort: "Audit a binder",
+    act: "audit a binder titled 'Do Not Audit'",
     risk: "Medium · Jessica nearby",
-    larpScene: {
+    actScene: {
       prompt: "A binder marked 'DO NOT AUDIT' sits alone in People Ops. How do you look extremely employed?",
       choices: [
         { id: "regulator", label: "Read it like a regulator who found a typo", tag: "BOLD", hint: "Watched: big cover · Unseen: suspicious", flavor: "annotate the forbidden binder with grave authority" },
@@ -305,14 +305,14 @@ export const PROP_META = {
   manager_pc: {
     name: "Michael's Desk",
     taskId: "snoop",
-    larpShort: "Fiddle with his desk",
-    larp: "rearrange his pens and nod at the monitor",
+    actShort: "Fiddle with his desk",
+    act: "rearrange his pens and nod at the monitor",
     risk: "High · Michael patrols here",
-    larpScene: {
-      prompt: "Michael's monitor is unlocked and his chair is still warm. What is the bit?",
+    actScene: {
+      prompt: "Michael's monitor is unlocked and his chair is still warm. What is the cover?",
       choices: [
         { id: "calendar", label: "Study his calendar like it owes you answers", tag: "BOLD", hint: "Watched: big Reputation · High risk", flavor: "squint at his calendar with the gravity of an auditor" },
-        { id: "pens", label: "Rearrange the pens by threat level", tag: "RISKY", hint: "Bigger LARP swing · +Suspicion if seen", flavor: "sort his pens from 'urgent' to 'mildly threatening'" },
+        { id: "pens", label: "Rearrange the pens by threat level", tag: "RISKY", hint: "Bigger act swing · +Suspicion if seen", flavor: "sort his pens from 'urgent' to 'mildly threatening'" },
         { id: "typing", label: "Pretend to fix a typo in his spreadsheet", tag: "SAFE", hint: "Low risk · stress relief", flavor: "mouth a silent 'there' at a blank spreadsheet" },
       ],
     },
@@ -320,13 +320,13 @@ export const PROP_META = {
   office_plant: {
     name: "Office Plant",
     taskId: null,
-    larpShort: "Inspect the plant",
-    larp: "whisper encouragement to the plant",
+    actShort: "Inspect the plant",
+    act: "whisper encouragement to the plant",
     risk: "Low · quiet corner",
     utility: "stash",
     utilityShort: "Search the pot for your stash",
     utilityCopy: "One emergency AI credit and a stress snack are hidden here.",
-    larpScene: {
+    actScene: {
       prompt: "The office fern has seen everything. What kind of plant parent are you today?",
       choices: [
         { id: "consultant", label: "Brief the plant on Q4 deliverables", tag: "BOLD", hint: "Watched: absurdly convincing", flavor: "brief the fern on its Q4 growth targets" },
@@ -338,10 +338,10 @@ export const PROP_META = {
   flip_chart: {
     name: "Meeting Room Flip Chart",
     taskId: "spin",
-    larpShort: "Study the flip chart",
-    larp: "pretend the flip chart contains a breakthrough",
+    actShort: "Study the flip chart",
+    act: "pretend the flip chart contains a breakthrough",
     risk: "Low · meeting room",
-    larpScene: {
+    actScene: {
       prompt: "The flip chart is empty except for a doodle of a sad pie chart. Sell the moment.",
       choices: [
         { id: "visionary", label: "Circle the doodle: 'This is the strategy.'", tag: "BOLD", hint: "Watched: big cover · Unseen: still funny", flavor: "circle a sad pie chart and call it the strategy" },
@@ -353,13 +353,13 @@ export const PROP_META = {
   corridor_cooler: {
     name: "Corridor Water Cooler",
     taskId: null,
-    larpShort: "Lurk by the cooler",
-    larp: "stare at the cooler like it owes you data",
+    actShort: "Lurk by the cooler",
+    act: "stare at the cooler like it owes you data",
     risk: "Medium · main corridor",
     utility: "rumor",
     utilityShort: "Work the rumour mill",
-    utilityCopy: "Trade a sip of water for next-risk intel and hot-bit chatter.",
-    larpScene: {
+    utilityCopy: "Trade a sip of water for next-risk intel and hot-spot chatter.",
+    actScene: {
       prompt: "Two managers are approaching the cooler. How do you turn hydration into visibility?",
       choices: [
         { id: "sync", label: "Start an impromptu 'alignment huddle'", tag: "BOLD", hint: "Watched: big cover · Unseen: awkward", flavor: "host an impromptu alignment huddle with a paper cup" },
@@ -371,11 +371,11 @@ export const PROP_META = {
   manager_cabinet: {
     name: "Michael's Filing Cabinet",
     taskId: "caper",
-    larpShort: "Tidy his cabinet",
-    larp: "straighten Michael's files into a suspiciously specific order",
+    actShort: "Tidy his cabinet",
+    act: "straighten Michael's files into a suspiciously specific order",
     risk: "High · inside his office",
-    larpScene: {
-      prompt: "Michael's cabinet is unlocked. Every folder is labeled with a threat level. Pick your character.",
+    actScene: {
+      prompt: "Michael's cabinet is unlocked. Every folder is labeled with a threat level. Pick your cover.",
       choices: [
         { id: "reorg", label: "Alphabetize his secrets by embarrassment", tag: "BOLD", hint: "Watched: huge cover · Very high risk", flavor: "alphabetize his secrets by embarrassment level" },
         { id: "audit", label: "Tidy the folders like a compliance hero", tag: "WORK", hint: "Reliable cover · medium risk", flavor: "tidy his folders with the confidence of a compliance hero" },
@@ -419,14 +419,14 @@ export const SHIFT_TWISTS = [
   {
     id: "coffee_shortage",
     title: "Coffee Shortage",
-    short: "Coffee is weaker. LARP bits are extra convincing.",
+    short: "Coffee is weaker. Cover acts are extra convincing.",
     description: "Coffee Shortage: The machine is struggling, but everyone is easier to fool with busywork.",
-    modifiers: { breakScale: 0.65, larpBonus: 2 },
+    modifiers: { breakScale: 0.65, actBonus: 2 },
   },
   {
     id: "floor_inspection",
     title: "Floor Inspection",
-    short: "Awareness ranges grow. Snooping is riskier; hot bits hit harder.",
+    short: "Awareness ranges grow. Snooping is riskier; hot spots hit harder.",
     description: "Floor Inspection: Managers see farther, Snooping is riskier, and the hot prop pays extra.",
     modifiers: { awarenessScale: 1.16, snoopRisk: 1.35, hotspotBonus: 2 },
   },
@@ -440,9 +440,9 @@ export const SHIFT_TWISTS = [
   {
     id: "wellness_week",
     title: "Wellness Week",
-    short: "Breaks and unseen LARP bits relieve extra Stress. Mandatory wellness is exhausting.",
-    description: "Wellness Week: Coffee works harder, unseen LARP bits melt Stress, and every poster says 'breathe.'",
-    modifiers: { breakScale: 1.35, larpStressBonus: 2 },
+    short: "Breaks and unseen cover acts relieve extra Stress. Mandatory wellness is exhausting.",
+    description: "Wellness Week: Coffee works harder, unseen cover acts melt Stress, and every poster says 'breathe.'",
+    modifiers: { breakScale: 1.35, actStressBonus: 2 },
   },
 ];
 
@@ -453,7 +453,7 @@ export const NPC_MOODS = {
     { id: "territorial", label: "Office proud", opener: "My office is not a break room. Unless I say so.", intel: "Michael is territorial about his cabinet and calendar." },
   ],
   sarah: [
-    { id: "gossip", label: "Gossip hungry", opener: "Did you hear what Finance did?", intel: "Sarah knows which prop is today's hot bit." },
+    { id: "gossip", label: "Gossip hungry", opener: "Did you hear what Finance did?", intel: "Sarah knows which prop is today's hot spot." },
     { id: "campaign", label: "Campaign crunch", opener: "If one more slide says 'synergy'...", intel: "Sarah is drowning in campaign numbers." },
     { id: "clockwatcher", label: "Clock watcher", opener: "Is it 5:00 yet? Do not look at the clock. I looked.", intel: "Sarah will cover for you if you trade a quick favour." },
   ],
@@ -1373,9 +1373,9 @@ export const EVENTS = {
         id: "shred",
         label: "Offer to 'archive' every copy",
         tag: "RISKY",
-        hint: "Works with a LARP chain or cover story",
+        hint: "Works with an act chain or cover story",
         resolve: (state) => {
-          const smooth = state.larpStreak >= 2 || state.coverStories > 0;
+          const smooth = state.actStreak >= 2 || state.coverStories > 0;
           if (smooth) {
             if (state.coverStories > 0) state.coverStories -= 1;
             return state.applyEffects(
@@ -1401,7 +1401,7 @@ export const SHIFT_DIRECTIVES = {
   hot_act: {
     id: "hot_act",
     title: "Hot Property",
-    description: "Land today's hot LARP bit while Michael or Jessica is watching.",
+    description: "Land today's hot cover act while Michael or Jessica is watching.",
     target: 1,
   },
   cabinet_fiddler: {
@@ -1437,7 +1437,7 @@ export const SHIFT_DIRECTIVES = {
   method_actor: {
     id: "method_actor",
     title: "Method Actor",
-    description: "Chain 3 different LARP bits without getting caught.",
+    description: "Chain 3 different cover acts without getting caught.",
     target: 3,
   },
   spin_doctor: {
