@@ -65,63 +65,6 @@ export const NPCS = {
   },
 };
 
-export const NPC_PROFILES = {
-  michael: {
-    bio: "Your manager. Believes visibility is a personality and calendars are legal contracts.",
-    tell: "Looks at his watch whenever he is about to ask for something unreasonable.",
-    agenda: "Get the weekly report automated before his 2:00 PM 'Consequences' block.",
-    history: [
-      { from: "them", stamp: "YESTERDAY · 4:12 PM", text: "Reminder: the weekly report is due Friday. Automate it if you can." },
-      { from: "them", stamp: "TODAY · 8:36 AM", text: "Standup moved to 9:15. Bring outcomes, not updates." },
-      { from: "them", stamp: "TODAY · 8:44 AM", text: "I have booked a 2:00 PM block called 'Consequences.'" },
-      { from: "them", stamp: "TODAY · 8:52 AM", text: "Also, the Python migration is top priority. You know Python." },
-    ],
-  },
-  sarah: {
-    bio: "Friendly coworker and the floor's unofficial news agency. Trades gossip for cover.",
-    tell: "Twirls her badge when she knows something she should not.",
-    agenda: "Finish the campaign deck while finding out which prop is today's hot spot.",
-    history: [
-      { from: "them", stamp: "YESTERDAY · 3:05 PM", text: "Did Finance really expense an office plant as 'growth'?" },
-      { from: "them", stamp: "TODAY · 8:21 AM", text: "Coffee machine is on strike. The water cooler is staging a comeback." },
-      { from: "them", stamp: "TODAY · 8:40 AM", text: "If you hear the word 'synergy' today, immediately look busy." },
-      { from: "them", stamp: "TODAY · 8:55 AM", text: "I'll tell you which prop is hot if you cover my afternoon." },
-    ],
-  },
-  jessica: {
-    bio: "People Ops. Smiles like a policy document and remembers every prompt you have ever sent.",
-    tell: "Says 'friendly reminder' right before investigating you.",
-    agenda: "Complete the compliance sweep and audit NORTHSTAR AI usage.",
-    history: [
-      { from: "them", stamp: "YESTERDAY · 5:02 PM", text: "Policy reminder: AI tools are permitted, logged, and definitely audited." },
-      { from: "them", stamp: "TODAY · 8:18 AM", text: "Please complete your self-review before 5:00 PM." },
-      { from: "them", stamp: "TODAY · 8:35 AM", text: "I'll be popping by for a friendly compliance chat." },
-      { from: "them", stamp: "TODAY · 8:50 AM", text: "Friendly reminder: 'friendly' is not optional." },
-    ],
-  },
-  alex: {
-    bio: "IT. Keeps the office running with duct tape, spite, and one suspiciously good shortcut.",
-    tell: "Starts sentences with 'technically' when he is about to save you.",
-    agenda: "Survive ticket backlog and find out who taught the printer to scream.",
-    history: [
-      { from: "them", stamp: "YESTERDAY · 4:48 PM", text: "Whoever named the printer 'Kevin' owes me a new soul." },
-      { from: "them", stamp: "TODAY · 8:20 AM", text: "I pushed the weekly report script. It works on my machine." },
-      { from: "them", stamp: "TODAY · 8:42 AM", text: "Heads up: Michael's calendar is not as private as he thinks." },
-      { from: "them", stamp: "TODAY · 8:56 AM", text: "If you need a shortcut, ask before the Wi-Fi dies." },
-    ],
-  },
-};
-
-export const AI_PROFILE = {
-  name: "NORTHSTAR AI",
-  role: "Office Copilot · Logged & Audited",
-  history: [
-    { from: "ai", stamp: "YESTERDAY · 5:00 PM", text: "Shift summary archived. You told eleven people you were 'aligning stakeholders.'" },
-    { from: "ai", stamp: "TODAY · 8:30 AM", text: "NORTHSTAR AI online. Credits replenished. Every prompt is logged with your employee ID." },
-    { from: "ai", stamp: "TODAY · 8:45 AM", text: "Suggestion: answer all manager questions with a percentage, then walk briskly." },
-  ],
-};
-
 export const TASKS = {
   automation: {
     id: "automation",
@@ -275,117 +218,45 @@ export const PROP_META = {
   meeting_projector: {
     name: "Meeting Room Tech",
     taskId: "projector",
-    actShort: "Rehearse the demo",
-    act: "rehearse a serious nod at the blank screen",
     risk: "Low · visible work",
-    actScene: {
-      prompt: "The projector is blank and the meeting is in twenty minutes. Who is your character?",
-      choices: [
-        { id: "director", label: "The auteur: 'We are going minimal this quarter.'", tag: "BOLD", hint: "Watched: strong cover · Unseen: pure theatre", flavor: "declare the blank screen a bold creative choice" },
-        { id: "tech", label: "The tech whisperer: unplug it and frown", tag: "WORK", hint: "Reliable · lower swing", flavor: "diagnose a cable that was never plugged in" },
-        { id: "rehearse", label: "The keynote speaker: rehearse the nod", tag: "SAFE", hint: "Stress relief when nobody official is watching", flavor: "rehearse a keynote speech to eight empty chairs" },
-      ],
-    },
   },
   hr_filing: {
     name: "People Ops Files",
     taskId: "filing",
-    actShort: "Audit a binder",
-    act: "audit a binder titled 'Do Not Audit'",
     risk: "Medium · Jessica nearby",
-    actScene: {
-      prompt: "A binder marked 'DO NOT AUDIT' sits alone in People Ops. How do you look extremely employed?",
-      choices: [
-        { id: "regulator", label: "Read it like a regulator who found a typo", tag: "BOLD", hint: "Watched: big cover · Unseen: suspicious", flavor: "annotate the forbidden binder with grave authority" },
-        { id: "process", label: "Straighten the tabs into perfect order", tag: "WORK", hint: "Reliable · low risk", flavor: "reorder the tabs into an unassailable rainbow" },
-        { id: "decoy", label: "Pretend to search for a missing receipt", tag: "SAFE", hint: "Low risk · small stress relief", flavor: "hunt for a receipt that has never existed" },
-      ],
-    },
   },
   manager_pc: {
     name: "Michael's Desk",
     taskId: "snoop",
-    actShort: "Fiddle with his desk",
-    act: "rearrange his pens and nod at the monitor",
     risk: "High · Michael patrols here",
-    actScene: {
-      prompt: "Michael's monitor is unlocked and his chair is still warm. What is the cover?",
-      choices: [
-        { id: "calendar", label: "Study his calendar like it owes you answers", tag: "BOLD", hint: "Watched: big Reputation · High risk", flavor: "squint at his calendar with the gravity of an auditor" },
-        { id: "pens", label: "Rearrange the pens by threat level", tag: "RISKY", hint: "Bigger act swing · +Suspicion if seen", flavor: "sort his pens from 'urgent' to 'mildly threatening'" },
-        { id: "typing", label: "Pretend to fix a typo in his spreadsheet", tag: "SAFE", hint: "Low risk · stress relief", flavor: "mouth a silent 'there' at a blank spreadsheet" },
-      ],
-    },
   },
   office_plant: {
     name: "Office Plant",
     taskId: null,
-    actShort: "Inspect the plant",
-    act: "whisper encouragement to the plant",
     risk: "Low · quiet corner",
     utility: "stash",
     utilityShort: "Search the pot for your stash",
-    utilityCopy: "One emergency AI credit and a stress snack are hidden here.",
-    actScene: {
-      prompt: "The office fern has seen everything. What kind of plant parent are you today?",
-      choices: [
-        { id: "consultant", label: "Brief the plant on Q4 deliverables", tag: "BOLD", hint: "Watched: absurdly convincing", flavor: "brief the fern on its Q4 growth targets" },
-        { id: "botanist", label: "Inspect a leaf like a concerned scientist", tag: "WORK", hint: "Reliable cover · small stress relief", flavor: "inspect one leaf with scientific concern" },
-        { id: "whisper", label: "Whisper 'we are both surviving today'", tag: "SAFE", hint: "Stress relief · no reputation if seen", flavor: "whisper 'we are both surviving today' to the fern" },
-      ],
-    },
+    utilityCopy: "A stress snack is hidden under the fern.",
   },
   flip_chart: {
     name: "Meeting Room Flip Chart",
     taskId: "spin",
-    actShort: "Study the flip chart",
-    act: "pretend the flip chart contains a breakthrough",
     risk: "Low · meeting room",
-    actScene: {
-      prompt: "The flip chart is empty except for a doodle of a sad pie chart. Sell the moment.",
-      choices: [
-        { id: "visionary", label: "Circle the doodle: 'This is the strategy.'", tag: "BOLD", hint: "Watched: big cover · Unseen: still funny", flavor: "circle a sad pie chart and call it the strategy" },
-        { id: "workshop", label: "Add three arrows and a fake framework", tag: "WORK", hint: "Reliable · lower swing", flavor: "draw three arrows and name the framework after yourself" },
-        { id: "ponder", label: "Stare at the blank page like it is loading", tag: "SAFE", hint: "Low risk · stress relief", flavor: "stare at the blank page until it feels observed" },
-      ],
-    },
   },
   corridor_cooler: {
     name: "Corridor Water Cooler",
     taskId: null,
-    actShort: "Lurk by the cooler",
-    act: "stare at the cooler like it owes you data",
     risk: "Medium · main corridor",
     utility: "rumor",
     utilityShort: "Work the rumour mill",
-    utilityCopy: "Trade a sip of water for next-risk intel and hot-spot chatter.",
-    actScene: {
-      prompt: "Two managers are approaching the cooler. How do you turn hydration into visibility?",
-      choices: [
-        { id: "sync", label: "Start an impromptu 'alignment huddle'", tag: "BOLD", hint: "Watched: big cover · Unseen: awkward", flavor: "host an impromptu alignment huddle with a paper cup" },
-        { id: "thirst", label: "Refill slowly and nod at quarterly numbers", tag: "WORK", hint: "Reliable · lower swing", flavor: "nod thoughtfully at numbers nobody mentioned" },
-        { id: "hide", label: "Pretend the cooler is a complicated machine", tag: "SAFE", hint: "Low risk · stress relief", flavor: "inspect the cooler like it needs a firmware update" },
-      ],
-    },
+    utilityCopy: "Trade a sip of water for intel on the next complication.",
   },
   manager_cabinet: {
     name: "Michael's Filing Cabinet",
     taskId: "caper",
-    actShort: "Tidy his cabinet",
-    act: "straighten Michael's files into a suspiciously specific order",
     risk: "High · inside his office",
-    actScene: {
-      prompt: "Michael's cabinet is unlocked. Every folder is labeled with a threat level. Pick your cover.",
-      choices: [
-        { id: "reorg", label: "Alphabetize his secrets by embarrassment", tag: "BOLD", hint: "Watched: huge cover · Very high risk", flavor: "alphabetize his secrets by embarrassment level" },
-        { id: "audit", label: "Tidy the folders like a compliance hero", tag: "WORK", hint: "Reliable cover · medium risk", flavor: "tidy his folders with the confidence of a compliance hero" },
-        { id: "stapler", label: "Pretend you are only looking for a stapler", tag: "SAFE", hint: "Low risk · stress relief", flavor: "rifle through the cabinet for a stapler that is on the desk" },
-      ],
-    },
   },
 };
-
-export const HOT_PROP_IDS = Object.keys(PROP_META);
 
 export const SHIFT_TWISTS = [
   {
@@ -405,9 +276,9 @@ export const SHIFT_TWISTS = [
   {
     id: "ai_rollout",
     title: "AI Rollout",
-    short: "NORTHSTAR AI gets +1 credit. An AI audit is guaranteed.",
-    description: "AI Rollout: NORTHSTAR AI has an extra credit, and Jessica will audit your prompts.",
-    modifiers: { aiCredits: 1, forceAiEvent: true },
+    short: "An AI audit is guaranteed. Alibis are extra convincing.",
+    description: "AI Rollout: NORTHSTAR AI is live across the floor, alibis land harder, and Jessica will audit your prompts.",
+    modifiers: { forceAiEvent: true },
   },
   {
     id: "layoff_rumors",
@@ -419,86 +290,63 @@ export const SHIFT_TWISTS = [
   {
     id: "coffee_shortage",
     title: "Coffee Shortage",
-    short: "Coffee is weaker. Cover acts are extra convincing.",
-    description: "Coffee Shortage: The machine is struggling, but everyone is easier to fool with busywork.",
-    modifiers: { breakScale: 0.65, actBonus: 2 },
+    short: "Coffee is weaker. Breaks recover less Stress.",
+    description: "Coffee Shortage: The machine is struggling, so breaks do not take the edge off.",
+    modifiers: { breakScale: 0.65 },
   },
   {
     id: "floor_inspection",
     title: "Floor Inspection",
-    short: "Awareness ranges grow. Snooping is riskier; hot spots hit harder.",
-    description: "Floor Inspection: Managers see farther, Snooping is riskier, and the hot prop pays extra.",
-    modifiers: { awarenessScale: 1.16, snoopRisk: 1.35, hotspotBonus: 2 },
+    short: "Awareness ranges grow. Snooping is riskier.",
+    description: "Floor Inspection: Managers see farther and Michael's desk is harder to snoop.",
+    modifiers: { awarenessScale: 1.16, snoopRisk: 1.35 },
   },
   {
     id: "reorg_week",
     title: "Reorg Week",
-    short: "Michael is territorial. His cabinet pays an extra AI credit, but the caper is riskier.",
-    description: "Reorg Week: Michael guards his office like a fiefdom. The cabinet caper is riskier and pays an extra AI credit.",
-    modifiers: { caperRisk: 1.35, caperAiCredits: 1, managerAwarenessScale: 1.07 },
+    short: "Michael is territorial. His cabinet caper is riskier.",
+    description: "Reorg Week: Michael guards his office like a fiefdom, making the cabinet caper riskier.",
+    modifiers: { caperRisk: 1.35, managerAwarenessScale: 1.07 },
   },
   {
     id: "wellness_week",
     title: "Wellness Week",
-    short: "Breaks and unseen cover acts relieve extra Stress. Mandatory wellness is exhausting.",
-    description: "Wellness Week: Coffee works harder, unseen cover acts melt Stress, and every poster says 'breathe.'",
-    modifiers: { breakScale: 1.35, actStressBonus: 2 },
+    short: "Breaks relieve extra Stress. Mandatory wellness is exhausting.",
+    description: "Wellness Week: Breaks work harder and every poster says 'breathe.'",
+    modifiers: { breakScale: 1.35 },
   },
 ];
-
-export const NPC_MOODS = {
-  michael: [
-    { id: "deadline", label: "Deadline mode", opener: "The report is due at 2:00. No extensions.", intel: "Michael is in deadline mode: deliver early, then look busy." },
-    { id: "visibility", label: "Watching visibility", opener: "I want to see movement, not explanations.", intel: "Michael is grading visible effort today." },
-    { id: "territorial", label: "Office proud", opener: "My office is not a break room. Unless I say so.", intel: "Michael is territorial about his cabinet and calendar." },
-  ],
-  sarah: [
-    { id: "gossip", label: "Gossip hungry", opener: "Did you hear what Finance did?", intel: "Sarah knows which prop is today's hot spot." },
-    { id: "campaign", label: "Campaign crunch", opener: "If one more slide says 'synergy'...", intel: "Sarah is drowning in campaign numbers." },
-    { id: "clockwatcher", label: "Clock watcher", opener: "Is it 5:00 yet? Do not look at the clock. I looked.", intel: "Sarah will cover for you if you trade a quick favour." },
-  ],
-  jessica: [
-    { id: "compliance", label: "Compliance mood", opener: "Just a friendly reminder that all tools are logged.", intel: "Jessica is checking AI and file logs today." },
-    { id: "morale", label: "Morale check", opener: "How are we feeling on a scale from fine to resigned?", intel: "Jessica is more interested in Stress than lies today." },
-    { id: "auditor", label: "Audit energy", opener: "I am not investigating anyone. I am just taking notes.", intel: "Jessica is taking notes. Jessica is always taking notes." },
-  ],
-  alex: [
-    { id: "skeptical", label: "Skeptical IT", opener: "If you broke something, tell me before the logs do.", intel: "Alex will notice fake technical confidence." },
-    { id: "helpful", label: "Helpful IT", opener: "Need a shortcut? I have exactly one good one.", intel: "Alex is in a helpful mood." },
-    { id: "conspiracy", label: "Printer truther", opener: "Kevin the printer is not broken. Kevin is making a point.", intel: "Alex knows a tech secret that can save your report." },
-  ],
-};
 
 export const AI_ACTIONS = [
   {
     id: "alibi",
     label: "Draft an alibi",
     tag: "LIE",
-    hint: "1 credit · −Suspicion · logged for audit",
+    hint: "−Suspicion · logged for audit",
   },
   {
     id: "scan",
     label: "Scan floor intel",
     tag: "SOCIAL",
-    hint: "1 credit · reveals next complication + hot prop",
+    hint: "Reveals next complication · logged",
   },
   {
     id: "status",
     label: "Send AI status to Michael",
     tag: "WORK",
-    hint: "1 credit · big Reputation swing · once per shift",
+    hint: "Big Reputation swing · once per shift",
   },
   {
     id: "prep",
-    label: "Prep a cover story",
+    label: "Prep an excuse",
     tag: "LIE",
-    hint: "1 credit · your next bluff gets +12% chance",
+    hint: "Your next bluff gets +12% chance",
   },
   {
     id: "email",
     label: "Ghostwrite a status email",
     tag: "WORK",
-    hint: "1 credit · Productivity and Reputation if you have receipts",
+    hint: "Productivity and Reputation if you have receipts",
   },
 ];
 
@@ -1125,23 +973,18 @@ export const EVENTS = {
         id: "ask_ai",
         label: "Consult NORTHSTAR AI live",
         tag: "WORK",
-        hint: "1 AI credit · safer with a clean prompt",
+        hint: "Logged · safer with a clean prompt",
         resolve: (state) => {
-          if (state.aiCredits <= 0) {
-            return state.applyEffects(
-              { reputation: -4, suspicion: 5, stress: 4 },
-              "NORTHSTAR AI is out of credits. You say 'eighty-seven percent' to a silent monitor.",
-              "bad",
-            );
-          }
-          state.aiCredits -= 1;
           state.aiUses += 1;
           state._trackAiUse("micromanager");
-          return state.applyEffects(
+          const result = state.applyEffects(
             { reputation: 5, suspicion: -2, stress: -2 },
             "NORTHSTAR AI answers '87% complete with controlled risk.' Michael respects the decimal.",
             "good",
           );
+          state._rememberContext("user", "Consult NORTHSTAR AI live", "ai");
+          state._rememberContext("assistant", result.text, "ai");
+          return result;
         },
       },
       {
@@ -1373,11 +1216,11 @@ export const EVENTS = {
         id: "shred",
         label: "Offer to 'archive' every copy",
         tag: "RISKY",
-        hint: "Works with an act chain or cover story",
+        hint: "Works with a prepared excuse",
         resolve: (state) => {
-          const smooth = state.actStreak >= 2 || state.coverStories > 0;
+          const smooth = state.preparedExcuses > 0;
           if (smooth) {
-            if (state.coverStories > 0) state.coverStories -= 1;
+            state.preparedExcuses -= 1;
             return state.applyEffects(
               { suspicion: -7, reputation: 2, stress: -2 },
               "You frame the cleanup as records governance. Jessica lets you take the stack. You keep one copy.",
@@ -1398,12 +1241,6 @@ export const EVENTS = {
 export const EVENT_IDS = Object.keys(EVENTS);
 
 export const SHIFT_DIRECTIVES = {
-  hot_act: {
-    id: "hot_act",
-    title: "Hot Property",
-    description: "Land today's hot cover act while Michael or Jessica is watching.",
-    target: 1,
-  },
   cabinet_fiddler: {
     id: "cabinet_fiddler",
     title: "Boss's Drawer",
@@ -1433,12 +1270,6 @@ export const SHIFT_DIRECTIVES = {
     title: "Clean Operator",
     description: "Have no exposures and keep Suspicion under 40.",
     target: 1,
-  },
-  method_actor: {
-    id: "method_actor",
-    title: "Method Actor",
-    description: "Chain 3 different cover acts without getting caught.",
-    target: 3,
   },
   spin_doctor: {
     id: "spin_doctor",
@@ -1602,16 +1433,20 @@ export const FREE_TALK = {
           ),
       },
       {
-        id: "hot_buzz",
-        label: "Ask what looks busy today",
+        id: "floor_intel",
+        label: "Ask who is watching today",
         tag: "SOCIAL",
-        hint: "Reveals the hot prop · −Stress",
-        resolve: (state) =>
-          state.applyEffects(
+        hint: "Reveals the next complication · −Stress",
+        resolve: (state) => {
+          const next = state.getNextEventPreview();
+          return state.applyEffects(
             { stress: -2, trust: { sarah: 1 } },
-            `Sarah points toward the ${state.getHotPropName()}. \"Everyone's doing that today.\"`,
+            next
+              ? `Sarah lowers her voice. \"Watch for ${next.title}. Nobody is ready for it.\"`
+              : "Sarah lowers her voice. \"At this point, everyone is watching everyone.\"",
             "good",
-          ),
+          );
+        },
       },
       {
         id: "cover",

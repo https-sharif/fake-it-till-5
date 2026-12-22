@@ -505,7 +505,7 @@ export class OfficeScene extends Phaser.Scene {
         candidates.push({
           id: prop.id,
           kind: "prop",
-          label: prop.id === this.state.hotProp ? `${prop.label} · HOT SPOT` : prop.label,
+          label: prop.label,
           priority: distance / prop.radius + 0.14,
           x: prop.x,
           y: prop.y,

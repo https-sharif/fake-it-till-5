@@ -1,7 +1,6 @@
 import {
   AI_ACTIONS,
   AI_PROMPT_SUGGESTIONS,
-  AI_PROFILE,
   AUTOMATION_OPTIONS,
   CHOICE_TAGS,
   ENDINGS,
@@ -9,7 +8,6 @@ import {
   FREE_TALK,
   INITIALS_KEY,
   NPCS,
-  NPC_PROFILES,
   PROP_META,
   SIDE_TASK_IDS,
   SHIFT_END,
@@ -18,7 +16,7 @@ import {
   SHIFT_START,
   TASKS,
 } from "../game/content.js";
-import { formatClock, formatShortTime } from "../game/GameState.js";
+import { formatClock } from "../game/GameState.js";
 import {
   formatDateKey,
   getCareerAchievements,
@@ -85,7 +83,6 @@ const START_TEMPLATE = `
         <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> Move</span>
         <span><kbd>E</kbd> Interact</span>
         <span><kbd>1–3</kbd> Choices</span>
-        <span><kbd>C</kbd> Threads</span>
         <span><kbd>SPACE</kbd> Lock script</span>
       </div>
     </div>
@@ -152,7 +149,6 @@ const HUD_TEMPLATE = `
     </div>
     <div class="hud-actions">
       <button class="hud-text-btn" id="btn-shift" type="button" aria-label="Open shift details">${icon("list")}<span>SHIFT</span></button>
-      <button class="hud-icon-btn" id="btn-threads" type="button" aria-label="Office threads">${icon("chat")}</button>
       <button class="hud-icon-btn" id="btn-sound" type="button" aria-label="Toggle sound"></button>
       <button class="hud-icon-btn" id="btn-menu" type="button" aria-label="Pause menu">${icon("menu")}</button>
     </div>
@@ -180,15 +176,12 @@ const AGENDA_TEMPLATE = `
   <div class="agenda-divider"></div>
   <div class="agenda-twist">
     <div class="agenda-row"><span class="agenda-icon twist">${icon("star")}</span><div><b id="agenda-twist-title">Office twist</b><small id="agenda-twist-copy">Loading…</small></div></div>
-    <div class="agenda-row"><span class="agenda-icon hot">${icon("eye")}</span><div><b>Hot spot</b><small id="agenda-hot-copy">Reading the room…</small></div></div>
   </div>
   <div class="agenda-divider"></div>
   <div class="agenda-stats">
     <span><i class="stat-dot lie"></i><b id="agenda-deceptions">0</b> lies held</span>
     <span><i class="stat-dot caught"></i><b id="agenda-exposures">0</b> times caught</span>
     <span><i class="stat-dot side"></i><b id="agenda-side-count">0/5</b> side jobs</span>
-    <span><i class="stat-dot ai"></i><b id="agenda-ai-credits">2</b> AI credits</span>
-    <span><i class="stat-dot act"></i><b id="agenda-act-chain">0</b> act chain</span>
   </div>
 `;
 
@@ -201,7 +194,7 @@ const PAUSE_TEMPLATE = `
       <button class="btn btn-primary btn-wide" id="btn-resume" type="button">${icon("arrow")}<span>RESUME SHIFT</span></button>
       <button class="btn btn-ghost btn-wide" id="btn-restart" type="button">RESTART DAY</button>
     </div>
-    <div class="pause-help"><kbd>WASD</kbd> Move <kbd>E</kbd> Interact <kbd>C</kbd> Threads <kbd>ESC</kbd> Pause</div>
+    <div class="pause-help"><kbd>WASD</kbd> Move <kbd>E</kbd> Interact <kbd>ESC</kbd> Pause</div>
   </div>
 `;
 
@@ -226,7 +219,6 @@ export class GameUI {
     this.minigames = null;
     this.sidePanel = null;
     this.activeProp = null;
-    this.activeThread = "ai";
     this.nearbyTarget = null;
     this.targetKey = "";
     this.snapshot = null;
@@ -359,13 +351,9 @@ export class GameUI {
     this.directiveList = q("#directive-list");
     this.agendaTwistTitle = q("#agenda-twist-title");
     this.agendaTwistCopy = q("#agenda-twist-copy");
-    this.agendaHotCopy = q("#agenda-hot-copy");
     this.agendaSideCount = q("#agenda-side-count");
     this.agendaDeceptions = q("#agenda-deceptions");
     this.agendaExposures = q("#agenda-exposures");
-    this.agendaAiCredits = q("#agenda-ai-credits");
-    this.agendaActChain = q("#agenda-act-chain");
-    this.btnThreads = q("#btn-threads");
     this.btnSound = q("#btn-sound");
     this.btnMenu = q("#btn-menu");
     this.meters = {};
@@ -401,7 +389,6 @@ export class GameUI {
       this.audio.toggleMuted();
       this._renderSoundButton();
     });
-    this.btnThreads.addEventListener("click", () => this.openThreads());
     this.btnMenu.addEventListener("click", () => this.openPause());
     this.root.querySelector("#btn-resume").addEventListener("click", () => this.closePause());
     this.root.querySelector("#btn-restart").addEventListener("click", () => this.restartShift());
@@ -439,13 +426,6 @@ export class GameUI {
         this.closeSidePanel();
         return;
       }
-      const threadTab = event.target.closest("[data-thread-tab]");
-      if (threadTab) {
-        this.activeThread = threadTab.dataset.threadTab;
-        this.renderThreadsPanel();
-        this.audio.play("click");
-        return;
-      }
       const aiSuggestion = event.target.closest("[data-ai-suggestion]");
       if (aiSuggestion) {
         this._handleAiPrompt(aiSuggestion.dataset.aiSuggestion);
@@ -464,11 +444,6 @@ export class GameUI {
       const propTaskButton = event.target.closest("[data-prop-task]");
       if (propTaskButton) {
         this._handlePropTask(propTaskButton.dataset.propId);
-        return;
-      }
-      const propActButton = event.target.closest("[data-prop-act]");
-      if (propActButton) {
-        this._handlePropAct(propActButton.dataset.propAct);
         return;
       }
       const automationButton = event.target.closest("[data-automation-option]");
@@ -584,12 +559,8 @@ export class GameUI {
         (["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName) || element.isContentEditable),
     );
     if (editing) return;
-    if ((key === "c" || key === "C") && !event.repeat && this.canPlayerMove()) {
-      this.openThreads();
-      return;
-    }
     if ((key === "e" || key === "E" || key === " ") && !event.repeat && this.canPlayerMove()) {
-      const active = document.activeElement;
+      const active = typeof document !== "undefined" ? document.activeElement : null;
       if (active && ["INPUT", "TEXTAREA"].includes(active.tagName)) return;
       if (key === " " && active && ["BUTTON", "A"].includes(active.tagName)) return;
       if (this.nearbyTarget) {
@@ -621,7 +592,6 @@ export class GameUI {
     this.shiftModalOpen = false;
     this.sidePanel = null;
     this.activeProp = null;
-    this.activeThread = "ai";
     this.nearbyTarget = null;
     this.targetKey = "";
     this.lastHudPaint = 0;
@@ -671,7 +641,6 @@ export class GameUI {
     this.shiftModalOpen = false;
     this.sidePanel = null;
     this.activeProp = null;
-    this.activeThread = "ai";
     this.flowLocked = false;
     this.nearbyTarget = null;
     this.targetKey = "";
@@ -777,23 +746,20 @@ export class GameUI {
     const achievements = getCareerAchievements(career);
     const endings = getEndingDiscovery(career);
     const achievementsDone = achievements.filter((achievement) => achievement.done).length;
-    const totalProps = Object.keys(PROP_META).length;
     const dailyStatus = career.daily.date
       ? `${career.daily.date} · best ${career.daily.best} · ${career.daily.streak} day streak`
       : "No daily shift recorded yet";
     const summary = [
       ["Shifts worked", String(career.shifts)],
       ["Career best", career.bestScore ? `${career.bestScore} · ${career.bestGrade ?? "—"}` : "—"],
-      ["Props mastered", `${career.propsMastered.length} / ${totalProps}`],
+      ["Endings found", `${career.endingsSeen.length} / ${endings.length}`],
       ["Daily shift", dailyStatus],
     ];
     const totals = [
-      ["Cover acts", career.totals.actBits],
       ["Side jobs", career.totals.tasks],
       ["Directives", career.totals.directives],
       ["AI prompts", career.totals.aiPrompts],
       ["Cabinet capers", career.totals.cabinetCapers],
-      ["Chat messages", career.totals.chatMessages],
     ];
     const endingsHtml = endings
       .map(
@@ -1219,15 +1185,19 @@ export class GameUI {
 
   _deltaChips(changes = []) {
     if (!changes.length) return "";
-    return `<div class="delta-row">${changes
+    const rows = changes
       .map((change) => {
+        const value = Math.round(Number(change.value) || 0);
+        if (value === 0) return "";
         const lowerIsBetter = ["suspicion", "exposure", "stress"].includes(change.key);
         const isGood =
-          lowerIsBetter ? change.value < 0 : change.value > 0;
-        const sign = change.value > 0 ? "+" : "";
-        return `<span class="delta-chip ${isGood ? "is-good" : "is-bad"}"><small>${escapeHtml(change.label)}</small><b>${sign}${change.value}</b></span>`;
+          lowerIsBetter ? value < 0 : value > 0;
+        const sign = value > 0 ? "+" : "";
+        return `<span class="delta-chip ${isGood ? "is-good" : "is-bad"}"><small>${escapeHtml(change.label)}</small><b>${sign}${value}</b></span>`;
       })
-      .join("")}</div>`;
+      .filter(Boolean);
+    if (!rows.length) return "";
+    return `<div class="delta-row">${rows.join("")}</div>`;
   }
 
   _resultDialogue(result, { continueLabel = "Continue" } = {}) {
@@ -1307,19 +1277,18 @@ export class GameUI {
   }
 
   _aiPromptFormHtml() {
-    const disabled = this.state.aiCredits <= 0;
     const suggestions = AI_PROMPT_SUGGESTIONS.map(
       (suggestion) =>
-        `<button type="button" class="ai-suggestion" data-ai-suggestion="${escapeHtml(suggestion)}" ${disabled ? "disabled" : ""}>${escapeHtml(suggestion)}</button>`,
+        `<button type="button" class="ai-suggestion" data-ai-suggestion="${escapeHtml(suggestion)}">${escapeHtml(suggestion)}</button>`,
     ).join("");
     return `
       <form class="ai-prompt-form" data-ai-prompt-form>
         <div class="ai-prompt-row">
-          <input id="ai-prompt-input" type="text" maxlength="160" placeholder="Ask NORTHSTAR AI…" autocomplete="off" spellcheck="false" ${disabled ? "disabled" : ""}>
-          <button class="btn btn-primary ai-prompt-send" type="submit" ${disabled ? "disabled" : ""}>${icon("arrow")}<span>ASK</span></button>
+          <input id="ai-prompt-input" type="text" maxlength="160" placeholder="Ask NORTHSTAR AI…" autocomplete="off" spellcheck="false">
+          <button class="btn btn-primary ai-prompt-send" type="submit">${icon("arrow")}<span>ASK</span></button>
         </div>
         <div class="ai-suggestions">${suggestions}</div>
-        <small class="ai-prompt-note">${disabled ? "Out of credits · search the office plant or raid Michael's cabinet" : "1 credit · every prompt is logged in your shift audit trail"}</small>
+        <small class="ai-prompt-note">Every prompt is logged · 3rd use triggers an AI Audit</small>
       </form>
     `;
   }
@@ -1356,7 +1325,7 @@ export class GameUI {
 
     const aiActions = AI_ACTIONS.map((action) => {
       const tag = TAG_STYLE(action.tag);
-      const disabled = this.state.aiCredits <= 0 || (action.id === "status" && this.state.aiStatusSent);
+      const disabled = action.id === "status" && this.state.aiStatusSent;
       const badge = action.id === "status" && this.state.aiStatusSent ? "SENT" : tag.label;
       const actionIcon = { alibi: "mask", scan: "eye", status: "chat", prep: "shield", email: "terminal" }[action.id] ?? "terminal";
       return `
@@ -1390,14 +1359,14 @@ export class GameUI {
           <div class="side-job-list">${sideRows}</div>
         </div>
         <div class="automation-box ai-box">
-          <div class="automation-head"><span class="eyebrow">NORTHSTAR AI · IN-WORLD COPILOT</span><span class="status-pill ${this.state.aiCredits <= 0 ? "is-bad" : "is-warn"}">${this.state.aiCredits} CREDIT${this.state.aiCredits === 1 ? "" : "S"}</span></div>
+          <div class="automation-head"><span class="eyebrow">NORTHSTAR AI · IN-WORLD COPILOT</span><span class="status-pill is-warn">${this.state.aiUses} LOGGED</span></div>
           <strong>Ask the office AI</strong>
-          <p>Type a question or pick a quick action. Scripted locally, not a live model. Every prompt is logged${this.state.aiCredits <= 0 ? "—no credits left, try the plant or Michael's cabinet." : " and three uses trigger an audit."}</p>
+          <p>Type a question or pick a quick action. Scripted locally, not a live model. Every prompt is logged and three uses trigger an AI Audit.</p>
           ${this._aiPromptFormHtml()}
           <div class="ai-quick-head">QUICK ACTIONS</div>
           <div class="automation-options">${aiActions}</div>
         </div>
-        <div class="panel-footnote">${icon("clock")}<span>Tasks and cover acts reset idle pressure. The shift clock keeps moving.</span></div>
+        <div class="panel-footnote">${icon("clock")}<span>Tasks and AI use reset idle pressure. The shift clock keeps moving.</span></div>
       </div>
     `;
   }
@@ -1408,8 +1377,6 @@ export class GameUI {
     if (!meta) return;
     const task = meta.taskId ? TASKS[meta.taskId] : null;
     const taskStatus = task ? this.state.getSideTaskStatus(task.id) : null;
-    const uses = this.state.actUses[propId] ?? 0;
-    const hot = this.state.hotProp === propId;
     const managerSees = this.state.lastContext.managerSees;
     const jessicaSees = this.state.lastContext.jessicaSees;
 
@@ -1456,105 +1423,18 @@ export class GameUI {
         </div>`;
     }
 
-    const watcherCopy = managerSees
-      ? "Michael is watching. A cover act earns Reputation and clears Suspicion."
-      : jessicaSees
-        ? "Jessica is watching. A cover act earns cover."
-        : "Nobody official is watching. A cover act relieves Stress.";
-    const usageCopy = uses === 0
-      ? "Fresh act. Full effect."
-      : uses === 1
-        ? "Stale act. Weaker effect and a little risk."
-        : "Overused. This act now creates Suspicion.";
+    const watcherCopy = managerSees ? "Michael is nearby." : jessicaSees ? "Jessica is nearby." : "Nobody official is watching.";
 
     this.sidePanelEl.innerHTML = `
       <div class="panel-head">
-        <div><div class="eyebrow">PROP INTERACTION${hot ? " · HOT SPOT" : ""}</div><h2>${icon(hot ? "star" : "mask")} ${escapeHtml(meta.name)}</h2></div>
+        <div><div class="eyebrow">PROP INTERACTION</div><h2>${icon("bolt")} ${escapeHtml(meta.name)}</h2></div>
         <button class="hud-icon-btn" type="button" data-panel-close aria-label="Close prop panel">${icon("x")}</button>
       </div>
       <div class="panel-scroll">
         ${taskHtml}
         ${utilityHtml}
-        <div class="automation-box prop-act-box ${hot ? "is-hot" : ""}">
-          <div class="automation-head"><span class="eyebrow">COVER ACT</span><span class="status-pill ${hot ? "is-warn" : ""}">${hot ? "HOT" : `USED ${uses}`}</span></div>
-          <strong>${escapeHtml(meta.actShort)}</strong>
-          <p>${escapeHtml(meta.actScene?.prompt ?? meta.act)}</p>
-          <p class="prop-usage-copy">${escapeHtml(usageCopy)} Watched acts build cover; unseen acts melt Stress. Different props chain a streak.</p>
-          <button class="prop-action-btn is-act" type="button" data-prop-act="${propId}">
-            ${icon("mask")}<span>CHOOSE COVER ACT</span>
-          </button>
-        </div>
         <div class="panel-footnote">${icon("eye")}<span>${escapeHtml(watcherCopy)} Risk: ${escapeHtml(meta.risk)}.</span></div>
       </div>
-    `;
-  }
-
-  openThreads(threadId = this.activeThread || "ai") {
-    if (!this.state.running || this.state.ended || this.dialogueOpen || this.minigameOpen || this.pauseOpen || this.shiftModalOpen || this.flowLocked) return;
-    this.activeThread = threadId;
-    this.activeProp = null;
-    this.sidePanel = "threads";
-    this.renderThreadsPanel();
-    this.sidePanelEl.classList.remove("hidden");
-    this.audio.play("open");
-    this._renderPrompt();
-  }
-
-  renderThreadsPanel() {
-    const threadIds = ["ai", ...Object.keys(NPCS)];
-    const active = threadIds.includes(this.activeThread) ? this.activeThread : "ai";
-    this.activeThread = active;
-    const isAi = active === "ai";
-    const info = isAi
-      ? { name: AI_PROFILE.name, role: AI_PROFILE.role, color: "#66d69b" }
-      : NPCS[active];
-    const profile = isAi ? AI_PROFILE : NPC_PROFILES[active];
-    const mood = this.state.npcMoods?.[active];
-    const trust = this.state.trust?.[active] ?? 0;
-    const credits = this.state.aiCredits;
-    const profileLine = isAi
-      ? `${credits} credit${credits === 1 ? "" : "s"} left · ${this.state.aiUses} prompt${this.state.aiUses === 1 ? "" : "s"} logged · All prompts are auditable.`
-      : `${mood?.label ?? "Unknown mood"} · Trust ${trust >= 0 ? "+" : ""}${trust} · ${mood?.intel ?? ""}`;
-    const profileDetails = isAi
-      ? `<p class="thread-bio">${escapeHtml(profile.role)}. Deterministic and local, not a live model. Three uses flag your account for an audit.</p>`
-      : `<p class="thread-bio">${escapeHtml(profile.bio)}</p>
-         <div class="thread-clues">
-           <span><b>TELL</b>${escapeHtml(profile.tell)}</span>
-           <span><b>AGENDA</b>${escapeHtml(profile.agenda)}</span>
-         </div>`;
-    const tabs = threadIds.map((id) => {
-      const label = id === "ai" ? "AI" : NPCS[id].name;
-      const count = this.state.chatHistory?.[id]?.length ?? 0;
-      return `<button class="thread-tab ${id === active ? "is-active" : ""}" type="button" data-thread-tab="${id}">${escapeHtml(label)}<span>${count}</span></button>`;
-    }).join("");
-    const messages = this.state.chatHistory?.[active] ?? [];
-    const messagesHtml = messages.length
-      ? messages.map((message) => {
-          const fromClass = message.from === "you" ? "is-you" : message.from === "ai" ? "is-ai" : "is-them";
-          const who = message.from === "you" ? "YOU" : message.from === "ai" ? "NORTHSTAR AI" : info.name.toUpperCase();
-          const timeLabel = message.stamp ?? (Number.isFinite(message.clock) ? formatShortTime(message.clock) : "LOGGED");
-          return `<article class="thread-msg ${fromClass}"><span class="thread-meta">${escapeHtml(who)} · ${escapeHtml(timeLabel)}</span><p>${escapeHtml(message.text)}</p></article>`;
-        }).join("")
-      : `<p class="thread-empty">No messages in this thread yet.</p>`;
-
-    this.sidePanelEl.innerHTML = `
-      <div class="panel-head">
-        <div><div class="eyebrow">SHIFT MEMORY & CHAT HISTORY</div><h2>${icon("chat")} Office Threads</h2></div>
-        <button class="hud-icon-btn" type="button" data-panel-close aria-label="Close threads">${icon("x")}</button>
-      </div>
-      <div class="thread-tabs">${tabs}</div>
-      <div class="thread-profile" style="--thread-color:${info.color}">
-        <div><b>${escapeHtml(info.name)}</b><small>${escapeHtml(info.role)}</small></div>
-        <p>${escapeHtml(profileLine)}</p>
-        ${profileDetails}
-      </div>
-      <div class="thread-notes">
-        <span>TWIST · ${escapeHtml(this.state.twist.title)}</span>
-        <span>HOT SPOT · ${escapeHtml(this.state.getHotPropName())}</span>
-      </div>
-      <div class="panel-scroll thread-scroll">${messagesHtml}</div>
-      ${isAi ? `<div class="thread-ai-composer">${this._aiPromptFormHtml()}</div>` : ""}
-      <div class="panel-footnote">${icon("chat")}<span>${isAi ? "Prompts and quick actions share credits. Three uses trigger an AI Audit." : "Threads record intro choices, quick chats, events, and watched cover acts. Press C anytime."}</span></div>
     `;
   }
 
@@ -1643,7 +1523,6 @@ export class GameUI {
       this._renderPrompt();
       return;
     }
-    const source = this.sidePanel;
     this.flowLocked = true;
     this.closeSidePanel(false);
     this._playResultSound(result);
@@ -1661,15 +1540,9 @@ export class GameUI {
       this.refreshHud(true);
     }
     if (!this.state.ended && this.state.running) {
-      if (source === "threads") {
-        this.activeThread = "ai";
-        this.sidePanel = "threads";
-        this.renderThreadsPanel();
-      } else {
-        this.sidePanel = "work";
-        this.activeProp = null;
-        this.renderWorkPanel();
-      }
+      this.sidePanel = "work";
+      this.activeProp = null;
+      this.renderWorkPanel();
       this.sidePanelEl.classList.remove("hidden");
       this.audio.play("open");
     }
@@ -1746,64 +1619,6 @@ export class GameUI {
       this.refreshHud(true);
     }
     if (!this.state.ended) {
-      this.activeProp = propId;
-      this.sidePanel = "prop";
-      this.renderPropPanel();
-      this.sidePanelEl.classList.remove("hidden");
-      this.audio.play("open");
-    }
-    this.afterStateChange();
-    this._renderPrompt();
-  }
-
-  async _handlePropAct(propId) {
-    if (this.flowLocked || this.minigameOpen) return;
-    const meta = PROP_META[propId];
-    if (!meta) return;
-    this.flowLocked = true;
-    this.closeSidePanel(false);
-    const hot = this.state.hotProp === propId;
-    try {
-      if (this.state.actCooldown > 0) {
-        const cooldownResult = this.state.performAct(propId);
-        if (cooldownResult) {
-          this._playResultSound(cooldownResult);
-          this._drainNotices();
-          this.refreshHud(true);
-          await this._resultDialogue(cooldownResult);
-          this._hardCloseDialogue();
-        }
-      } else {
-        const scene = meta.actScene;
-        let choiceId = null;
-        if (scene?.choices?.length) {
-          choiceId = await this._chooseDialogue({
-            speaker: "narrator",
-            eyebrow: `COVER ACT · ${meta.name.toUpperCase()}${hot ? " · HOT" : ""}`,
-            text: scene.prompt,
-            choices: scene.choices,
-          });
-        }
-        if (!scene?.choices?.length || choiceId) {
-          const result = this.state.performAct(propId, choiceId);
-          if (result) {
-            this._playResultSound(result);
-            this._drainNotices();
-            this.refreshHud(true);
-            await this._resultDialogue(result);
-            this._hardCloseDialogue();
-          }
-        }
-      }
-    } catch (error) {
-      console.error("Cover act failed", error);
-      this._hardCloseDialogue();
-    } finally {
-      this.flowLocked = false;
-      this._refreshPauseState();
-      this.refreshHud(true);
-    }
-    if (!this.state.ended && this.state.running) {
       this.activeProp = propId;
       this.sidePanel = "prop";
       this.renderPropPanel();
@@ -2047,11 +1862,8 @@ export class GameUI {
       totalEvents,
       this.state.eventCursor,
       this.state.twist.id,
-      this.state.hotProp,
       directiveSignature,
       sideDone,
-      this.state.aiCredits,
-      this.state.actStreak,
       this.state.successfulDeceptions,
       this.state.exposureEvents,
     ].join("|");
@@ -2088,15 +1900,9 @@ export class GameUI {
       this.agendaTwistTitle.textContent = this.state.twist.title;
       this.agendaTwistCopy.textContent = this.state.twist.short;
       this.agendaTwistCopy.title = this.state.twist.description;
-      const hotName = this.state.getHotPropName();
-      const hotCopy = `${hotName} — perform while Michael or Jessica watches.`;
-      this.agendaHotCopy.textContent = hotCopy;
-      this.agendaHotCopy.title = hotCopy;
       this.agendaDeceptions.textContent = String(this.state.successfulDeceptions);
       this.agendaExposures.textContent = String(this.state.exposureEvents);
       this.agendaSideCount.textContent = `${sideDone}/${SIDE_TASK_IDS.length}`;
-      this.agendaAiCredits.textContent = String(this.state.aiCredits);
-      this.agendaActChain.textContent = String(this.state.actStreak);
     }
 
     const vignetteStrength = Math.max(
@@ -2296,11 +2102,9 @@ export class GameUI {
     const endedEarly = ending.finalMinute < SHIFT_END;
     const metaStats = [
       ["DIRECTIVES", `${stats.directivesCompleted ?? 0}/${stats.directivesTotal ?? 0}`],
-      ["COVER ACTS", `${stats.actBits ?? 0} · chain ${stats.actStreak ?? 0}`],
       ["SIDE JOBS", `${stats.sideTasksCompleted ?? 0}/${SIDE_TASK_IDS.length}`],
       ["AI PROMPTS", String(stats.aiUses ?? 0)],
-      ["CHAT LOG", `${stats.chatMessages ?? 0} msgs`],
-      ["HOT SPOT", PROP_META[stats.hotProp]?.name ?? "—"],
+      ["BOSS CABINET", stats.cabinetFiddled ? "FIDDLED" : "UNTOUCHED"],
     ];
     const metaHtml = metaStats
       .map(

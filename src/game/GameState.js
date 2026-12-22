@@ -1,6 +1,5 @@
 import {
   AI_ACTIONS,
-  AI_PROFILE,
   AUTOMATION_DUE,
   CHOICE_TAGS,
   ENDINGS,
@@ -8,12 +7,8 @@ import {
   EVENT_IDS,
   EVENTS,
   FREE_TALK,
-  HOT_PROP_IDS,
   NPCS,
-  NPC_PROFILES,
-  NPC_MOODS,
   OFFICE_PRANKS,
-  PROP_META,
   SHIFT_DIRECTIVES,
   SHIFT_TWISTS,
   SHIFT_END,
@@ -127,26 +122,16 @@ export class GameState {
     };
 
     this.twist = SHIFT_TWISTS[Math.floor(this.rng() * SHIFT_TWISTS.length)];
-    this.hotProp = HOT_PROP_IDS[Math.floor(this.rng() * HOT_PROP_IDS.length)];
-    this.npcMoods = Object.fromEntries(
-      Object.entries(NPC_MOODS).map(([id, moods]) => [id, moods[Math.floor(this.rng() * moods.length)]]),
-    );
-    this.aiCredits = 2 + (this.twist.modifiers?.aiCredits ?? 0);
     this.aiUses = 0;
     this.aiStatusSent = false;
     this.aiLogs = [];
-    this.coverStories = 0;
+    this.aiContext = [];
+    this.preparedExcuses = 0;
     this.sideTasks = Object.fromEntries(SIDE_TASK_IDS.map((id) => [id, "available"]));
     this.idleSeconds = 0;
     this.activityCount = 0;
     this.lastActivityLabel = "Clocked in";
-    this.actUses = {};
-    this.actStreak = 0;
-    this.bestActStreak = 0;
-    this.lastActProp = null;
-    this.actCooldown = 0;
     this.lastPrank = null;
-    this.chatHistory = this._initialChatHistory();
 
     this.directiveIds = shuffle(Object.keys(SHIFT_DIRECTIVES), this.rng).slice(0, 2);
     this.directiveCelebrated = {};
@@ -172,30 +157,10 @@ export class GameState {
     this.ending = null;
   }
 
-  _initialChatHistory() {
-    const history = {};
-    for (const [id, mood] of Object.entries(this.npcMoods)) {
-      const seeded = (NPC_PROFILES[id]?.history ?? []).map((message) => ({ ...message }));
-      history[id] = [
-        ...seeded,
-        { from: "them", text: mood.opener, clock: SHIFT_START, stamp: `TODAY · ${formatShortTime(SHIFT_START)}` },
-      ];
-    }
-    history.ai = (AI_PROFILE.history ?? []).map((message) => ({ ...message }));
-    history.ai.push({
-      from: "ai",
-      text: "Copilot ready. Draft alibis, scan the floor, build a cover story, or send updates. Every prompt is logged.",
-      clock: SHIFT_START,
-      stamp: `TODAY · ${formatShortTime(SHIFT_START)}`,
-    });
-    return history;
-  }
-
-  recordChat(threadId, from, text) {
-    if (!threadId || !text) return;
-    if (!this.chatHistory[threadId]) this.chatHistory[threadId] = [];
-    this.chatHistory[threadId].push({ from, text, clock: Math.round(this.clock) });
-    if (this.chatHistory[threadId].length > 24) this.chatHistory[threadId].splice(0, this.chatHistory[threadId].length - 24);
+  _rememberContext(role, text, source = "ai") {
+    if (!text) return;
+    this.aiContext.push({ role, source, text: String(text), clock: Math.round(this.clock) });
+    if (this.aiContext.length > 40) this.aiContext.splice(0, this.aiContext.length - 40);
   }
 
   _touchActivity(label = "Looked busy") {
@@ -209,15 +174,9 @@ export class GameState {
     this._checkDirectives?.();
   }
 
-  getHotPropName() {
-    return PROP_META[this.hotProp]?.name ?? this.hotProp;
-  }
-
   getDirectiveProgress(id) {
     const sideDone = SIDE_TASK_IDS.filter((taskId) => this.sideTasks[taskId] === "done").length;
     switch (id) {
-      case "hot_act":
-        return this.flags.hotSpotWatched ? 1 : 0;
       case "cabinet_fiddler":
         return this.sideTasks.caper === "done" ? 1 : 0;
       case "ai_whisperer":
@@ -230,8 +189,6 @@ export class GameState {
         return Math.min(sideDone, SHIFT_DIRECTIVES.side_hustler?.target ?? 2);
       case "clean_operator":
         return this.clock >= SHIFT_END && this.exposureEvents === 0 && this.suspicion < 40 ? 1 : 0;
-      case "method_actor":
-        return Math.min(Math.max(this.actStreak, this.bestActStreak), SHIFT_DIRECTIVES.method_actor?.target ?? 3);
       case "spin_doctor":
         return this.sideTasks.spin === "done" ? 1 : 0;
       default:
@@ -269,7 +226,7 @@ export class GameState {
       this.notice(
         "success",
         `Directive complete: ${directive.title}`,
-        "Bonus score secured. Keep the act going until 5:00.",
+        "Bonus score secured. Keep the shift moving until 5:00.",
         "good",
       );
     }
@@ -353,7 +310,7 @@ export class GameState {
       } else {
         this[property] = clamp(before + effects[effectKey]);
       }
-      const value = this[property] - before;
+      const value = Math.round(this[property] - before);
       if (value !== 0) {
         changes.push({ key: effectKey, label: this._changeLabel(effectKey), value });
       }
@@ -405,13 +362,13 @@ export class GameState {
 
   attemptDeception({ label, baseChance, success, failure, successText, failureText }) {
     const activeLies = this.getActiveLies().length;
-    let coverBonus = 0;
-    if (this.coverStories > 0) {
-      this.coverStories -= 1;
-      coverBonus = 0.12;
+    let excuseBonus = 0;
+    if (this.preparedExcuses > 0) {
+      this.preparedExcuses -= 1;
+      excuseBonus = 0.12;
     }
     const chance = clamp(
-      baseChance + (this.reputation - 50) / 250 - Math.max(0, activeLies - 1) * 0.06 + coverBonus,
+      baseChance + (this.reputation - 50) / 250 - Math.max(0, activeLies - 1) * 0.06 + excuseBonus,
       0.22,
       0.92,
     );
@@ -423,13 +380,13 @@ export class GameState {
     const resultText = won ? successText : failureText;
     const result = this.applyEffects(
       effects,
-      coverBonus > 0 && !this.ended ? `${resultText} NORTHSTAR AI's cover story bought you the benefit of the doubt.` : resultText,
+      excuseBonus > 0 && !this.ended ? `${resultText} NORTHSTAR AI's prepared excuse bought you the benefit of the doubt.` : resultText,
       won ? "good" : "bad",
     );
     result.won = won;
     result.chance = chance;
     result.label = label;
-    result.coverUsed = coverBonus > 0;
+    result.excuseUsed = excuseBonus > 0;
     return result;
   }
 
@@ -464,8 +421,7 @@ export class GameState {
     result.introStage = "alex";
     this.introStage = "alex";
     const reply = { lie: "\"Absolutely.\"", dabble: "\"A little.\"", honest: "\"No. Excel.\"" }[choiceId] ?? choiceId;
-    this.recordChat("michael", "you", reply);
-    this.recordChat("michael", "them", result.text);
+    this._rememberContext("context", `You: ${reply} Michael: ${result.text}`, "michael");
     return result;
   }
 
@@ -531,8 +487,7 @@ export class GameState {
     result.introStage = "assignment";
     this.introStage = "assignment";
     const reply = { send_it: "\"Send it.\"", stall: "\"In ten minutes.\"", confess: "\"I'm still learning.\"" }[choiceId] ?? choiceId;
-    this.recordChat("alex", "you", reply);
-    this.recordChat("alex", "them", result.text);
+    this._rememberContext("context", `You: ${reply} Alex: ${result.text}`, "alex");
     return result;
   }
 
@@ -566,8 +521,7 @@ export class GameState {
     result.speaker = "michael";
     result.clockStarted = true;
     const reply = { accept: "\"Done.\"", caveat: "\"I'll need access.\"", refuse: "\"Give it to someone else.\"" }[choiceId] ?? choiceId;
-    this.recordChat("michael", "you", reply);
-    this.recordChat("michael", "them", result.text);
+    this._rememberContext("context", `You: ${reply} Michael: ${result.text}`, "michael");
     this._touchActivity("Assignment received");
     return result;
   }
@@ -654,7 +608,7 @@ export class GameState {
             trust: { alex: 1 },
             deceptions: hadLie ? 1 : 0,
           },
-          "Alex rewrites half the script. You take the credit.",
+          "Alex rewrites half the script. You present it as your own.",
           "good",
         );
       } else if (tier === "partial") {
@@ -771,7 +725,7 @@ export class GameState {
     );
     result.speaker = "michael";
     if (hadLie) result.text += " Your Python lie is public.";
-    this.recordChat("michael", "them", result.text);
+    this._rememberContext("context", result.text, "michael");
     this.notice("danger", "Automation overdue", "The 2:00 PM deadline passed. Michael noticed.", "bad");
     return result;
   }
@@ -858,8 +812,7 @@ export class GameState {
     this.flags.freeTalk = { ...(this.flags.freeTalk ?? {}), [npcId]: [...used, choice.id] };
     result.speaker = npcId;
     result.topicId = choice.id;
-    this.recordChat(npcId, "you", choice.label);
-    this.recordChat(npcId, "them", result.text);
+    this._rememberContext("context", `${choice.label} -> ${result.text}`, npcId);
     this._touchActivity(`Chat with ${NPCS[npcId].name}`);
     return result;
   }
@@ -879,8 +832,7 @@ export class GameState {
     result.eventId = eventId;
     result.choiceId = choiceId;
     this.eventHistory.push({ eventId, choiceId, won: result.won ?? null });
-    this.recordChat(event.speaker, "you", choice.label);
-    this.recordChat(event.speaker, "them", result.text);
+    this._rememberContext("context", `${event.title}: ${choice.label} -> ${result.text}`, event.speaker);
     this._touchActivity(event.title);
     return result;
   }
@@ -897,27 +849,13 @@ export class GameState {
     if (actionId === "status" && this.aiStatusSent) {
       return { text: "NORTHSTAR AI already sent Michael today's summary.", changes: [], tone: "neutral", speaker: "ai" };
     }
-    if (this.aiCredits <= 0) {
-      return {
-        text: "NORTHSTAR AI is out of credits. Michael's desk might have a spare one.",
-        changes: [],
-        tone: "neutral",
-        speaker: "ai",
-      };
-    }
 
-    this.aiCredits -= 1;
     this.aiUses += 1;
     this._trackAiUse(actionId);
     this._touchActivity("Asked NORTHSTAR AI");
     let result;
 
     if (actionId === "alibi") {
-      const subject = this.hasActiveLie("python")
-        ? "the Python migration"
-        : !this.automationDone
-          ? "the 2:00 automation report"
-          : "my unusually long trip to the water cooler";
       const templates = this.hasActiveLie("python")
         ? [
             `"I'm validating the Python rollout with a temporary macro bridge." It sounds expensive enough to be true.`,
@@ -942,8 +880,6 @@ export class GameState {
         reply,
         "good",
       );
-      this.recordChat("ai", "you", `Draft an alibi for ${subject}.`);
-      this.recordChat("ai", "ai", reply);
     } else if (actionId === "scan") {
       const next = this.getNextEventPreview();
       const watcher = this.lastContext.managerSees
@@ -951,10 +887,8 @@ export class GameState {
         : this.lastContext.jessicaSees
           ? "Jessica is nearby."
           : "Nobody official is in sight.";
-      const text = `${next ? `Next risk: ${next.title}.` : "No more scheduled complications."} Hot spot: ${this.getHotPropName()}. ${watcher}`;
+      const text = `${next ? `Next risk: ${next.title}.` : "No more scheduled complications."} ${watcher}`;
       result = this.applyEffects({ stress: -2, suspicion: -1 }, text, "good");
-      this.recordChat("ai", "you", "Scan the floor for risks.");
-      this.recordChat("ai", "ai", text);
     } else if (actionId === "status") {
       const strong = this.automationDone || this.productivity >= 32;
       result = this.applyEffects(
@@ -967,22 +901,17 @@ export class GameState {
         strong ? "good" : "bad",
       );
       this.aiStatusSent = true;
-      this.recordChat("ai", "you", "Send Michael a status summary.");
-      this.recordChat("ai", "ai", result.text);
-      this.recordChat("michael", "them", result.text);
     } else if (actionId === "prep") {
       const next = this.getNextEventPreview();
-      this.coverStories += 1;
-      const cover = next
-        ? `Cover story armed for "${next.title}": "I was validating the cross-team handoff."`
-        : "Cover story armed for the next uncomfortable question: \"I was validating the cross-team handoff.\"";
+      this.preparedExcuses += 1;
+      const excuse = next
+        ? `Excuse ready for "${next.title}": "I was validating the cross-team handoff."`
+        : "Excuse ready for the next uncomfortable question: \"I was validating the cross-team handoff.\"";
       result = this.applyEffects(
-        { stress: -2, suspicion: 1, flags: { aiCoverPrepared: true } },
-        `${cover} Your next bluff gets +12% chance.`,
+        { stress: -2, suspicion: 1, flags: { aiExcusePrepared: true } },
+        `${excuse} Your next bluff gets +12% chance.`,
         "good",
       );
-      this.recordChat("ai", "you", "Prep a cover story for my next interruption.");
-      this.recordChat("ai", "ai", result.text);
     } else {
       const strong = this.automationDone || this.productivity >= 24;
       result = this.applyEffects(
@@ -994,14 +923,13 @@ export class GameState {
           : "Subject: Strategic Alignment Update. NORTHSTAR AI uses the word 'momentum' nine times. Michael asks for an attachment.",
         strong ? "good" : "neutral",
       );
-      this.recordChat("ai", "you", "Ghostwrite a status email to Michael.");
-      this.recordChat("ai", "ai", result.text);
-      this.recordChat("michael", "them", result.text);
     }
 
     result.speaker = "ai";
     result.aiAction = actionId;
     this.aiLogs.push({ actionId, clock: Math.round(this.clock) });
+    this._rememberContext("user", action.label, "ai");
+    this._rememberContext("assistant", result.text, "ai");
     return result;
   }
 
@@ -1028,8 +956,8 @@ export class GameState {
   _aiWatcherSummary() {
     if (this.lastContext.watchedAtBreak || this.lastContext.managerSees) return "Michael has eyes on you right now.";
     if (this.lastContext.hrAtBreak || this.lastContext.jessicaSees) return "Jessica is close enough to hear a bad excuse.";
-    if (this.lastContext.loitering) return "You are standing still in Michael's sightline. Move or start a bit.";
-    return "Nobody official is in sight. The coast is clear for a quick cover act or side job.";
+    if (this.lastContext.loitering) return "You are standing still in Michael's sightline. Move or start a task.";
+    return "Nobody official is in sight. Good time for a side job or a quick break.";
   }
 
   askAi(rawPrompt) {
@@ -1038,21 +966,11 @@ export class GameState {
     if (prompt.length < 2) {
       return { ok: false, speaker: "ai", text: "Give NORTHSTAR AI at least a couple of words to work with.", changes: [], tone: "neutral" };
     }
-    if (this.aiCredits <= 0) {
-      return {
-        ok: false,
-        speaker: "ai",
-        text: "No AI credits left. Search the office plant, raid Michael's cabinet, or ask Michael for access.",
-        changes: [],
-        tone: "neutral",
-      };
-    }
 
-    this.aiCredits -= 1;
     this.aiUses += 1;
     this._trackAiUse("prompt");
     this._touchActivity("Prompted NORTHSTAR AI");
-    this.recordChat("ai", "you", `“${prompt}”`);
+    this._rememberContext("user", prompt, "ai");
 
     const lower = prompt.toLowerCase();
     const next = this.getNextEventPreview();
@@ -1063,7 +981,7 @@ export class GameState {
     let tone = "neutral";
 
     if (/(watch|safe|who|michael|jessica|seen|risk)/.test(lower)) {
-      reply = `${this._aiWatcherSummary()} ${next ? `Next logged complication: ${next.title}.` : "No scheduled complications remain."} Hot spot: ${this.getHotPropName()}.`;
+      reply = `${this._aiWatcherSummary()} ${next ? `Next logged complication: ${next.title}.` : "No scheduled complications remain."}`;
       tone = "good";
     } else if (/(roast|joke|funny|insult|mock)/.test(lower)) {
       const roast = this.productivity < 20
@@ -1101,7 +1019,7 @@ export class GameState {
       if (!this.automationDone && !this.automationFailed) advice.push("Automate the report before 2:00");
       if (this.stress >= 60) advice.push("grab a break or inspect the plant");
       if (remainingTasks.length) advice.push(`try ${TASKS[remainingTasks[0]].short}`);
-      advice.push(`pull a cover act at the ${this.getHotPropName()}`);
+      else advice.push("stay busy at your workstation until 5:00");
       reply = `Plan: ${advice.join(", then ")}. ${this._aiWatcherSummary()}`;
       tone = "good";
     } else {
@@ -1113,7 +1031,7 @@ export class GameState {
     result.aiAction = "prompt";
     result.aiConfidence = Math.round(72 + this.rng() * 24);
     result.prompt = prompt;
-    this.recordChat("ai", "ai", reply);
+    this._rememberContext("assistant", reply, "ai");
     this.aiLogs.push({ actionId: "prompt", prompt, clock: Math.round(this.clock) });
     return result;
   }
@@ -1203,7 +1121,6 @@ export class GameState {
       }
     } else if (taskId === "caper") {
       const risk = this.twist?.modifiers?.caperRisk ?? 1;
-      const extraCredits = this.twist?.modifiers?.caperAiCredits ?? 0;
       const next = this.getNextEventPreview();
       const intelText = next ? ` Next risk: ${next.title}.` : " His calendar is suspiciously empty after 4:00.";
       const prank = OFFICE_PRANKS[Math.floor(this.rng() * OFFICE_PRANKS.length)];
@@ -1217,18 +1134,16 @@ export class GameState {
       } else if (tier === "clear") {
         this.flags.managerIntel = true;
         this.flags.fiddledCabinet = true;
-        this.aiCredits += 1 + extraCredits;
         result = this.applyEffects(
           { productivity: 5, reputation: 3, suspicion: -4, stress: -3 },
-          `You ${prank}. A spare AI credit and a printout of his real deadlines fall out of the folder.${intelText}`,
+          `You ${prank}. A printout of his real deadlines falls out of the folder.${intelText}`,
           "good",
         );
       } else if (tier === "partial") {
         this.flags.fiddledCabinet = true;
-        this.aiCredits += 1;
         result = this.applyEffects(
           { stress: 4, suspicion: 5 },
-          `You only manage to ${prank}. One AI credit slips loose before the drawer jams.${intelText}`,
+          `You only manage to ${prank} before the drawer jams.${intelText}`,
           "neutral",
         );
       } else {
@@ -1270,10 +1185,9 @@ export class GameState {
         );
       } else if (tier === "clear") {
         this.flags.managerIntel = true;
-        this.aiCredits += 1;
         result = this.applyEffects(
           { productivity: 6, reputation: 1, suspicion: 3, stress: 3 },
-          `You copy his calendar and steal one AI credit.${intelText}`,
+          `You copy his calendar.${intelText}`,
           "good",
         );
       } else if (tier === "partial") {
@@ -1320,10 +1234,9 @@ export class GameState {
       };
     }
     this.flags.plantStashUsed = true;
-    this.aiCredits += 1;
     const result = this.applyEffects(
       { stress: -10, suspicion: -1 },
-      "Under the pot: a granola bar, a spare charging cable, and one emergency NORTHSTAR AI credit. The fern asks for a raise.",
+      "Under the pot: a granola bar and a spare charging cable. The fern asks for a raise.",
       "good",
     );
     result.speaker = "narrator";
@@ -1349,8 +1262,8 @@ export class GameState {
     const next = this.getNextEventPreview();
     const intel = next ? `Next risk: ${next.title}.` : "No scheduled risks left. The gossip is about you now.";
     const text = watched
-      ? `You and a passing manager dissect the ${this.getHotPropName()} like it is a quarterly priority. ${intel}`
-      : `Two interns whisper that the ${this.getHotPropName()} is today's hot spot. You trade one rumour you invented in the elevator. ${intel}`;
+      ? `You and a passing manager trade a rumour about the Q4 reorg like it is a quarterly priority. ${intel}`
+      : `Two interns whisper about layoffs by the printer. You add one rumour you invented in the elevator. ${intel}`;
     const result = this.applyEffects(
       watched
         ? { reputation: 2, suspicion: -2, stress: -2, flags: { rumorIntel: true } }
@@ -1360,97 +1273,6 @@ export class GameState {
     );
     result.speaker = watched ? (this.lastContext.managerSees ? "michael" : "jessica") : "narrator";
     this._touchActivity("Worked the rumour mill");
-    return result;
-  }
-
-  performAct(propId, approachId = null) {
-    const meta = PROP_META[propId];
-    if (!meta || !this.running || this.ended) return null;
-    if (!this.introComplete) {
-      return { text: "Not now. Michael is waiting for your check-in.", changes: [], tone: "neutral" };
-    }
-    if (this.actCooldown > 0) {
-      return {
-        text: "Give the act a second to breathe before you do it again.",
-        changes: [],
-        tone: "neutral",
-      };
-    }
-
-    const previousUses = this.actUses[propId] ?? 0;
-    const managerSees = this.lastContext.managerSees;
-    const jessicaSees = this.lastContext.jessicaSees;
-    const watched = managerSees || jessicaSees;
-    const hot = propId === this.hotProp;
-    const scene = meta.actScene;
-    const approach = scene?.choices.find((choice) => choice.id === approachId) ?? scene?.choices?.[0] ?? null;
-    const flavor = approach?.flavor ?? meta.act;
-    const bold = ["BOLD", "RISKY"].includes(approach?.tag);
-    const cautious = approach?.tag === "SAFE";
-    const streak = this.lastActProp === propId ? 1 : Math.min(5, this.actStreak + 1);
-    const actBonus = this.twist?.modifiers?.actBonus ?? 0;
-    const hotBonus = hot ? 1 + (this.twist?.modifiers?.hotspotBonus ?? 0) : 0;
-    const stressBonus = this.twist?.modifiers?.actStressBonus ?? 0;
-    const chain = Math.min(3, Math.max(0, streak - 1));
-    let result;
-    let tone;
-
-    if (previousUses >= 2) {
-      result = this.applyEffects(
-        { reputation: -2, suspicion: bold ? 8 : 6, stress: 2 },
-        `You ${flavor} again. Michael mouths "again?"`,
-        "bad",
-      );
-      tone = "bad";
-    } else if (previousUses === 1) {
-      result = this.applyEffects(
-        watched ? { suspicion: bold ? 5 : 3, stress: 1 } : { stress: -1, suspicion: bold ? 3 : 1 },
-        `You try the ${meta.name} bit again. It is starting to look rehearsed.`,
-        "neutral",
-      );
-      tone = "neutral";
-    } else if (watched) {
-      const watchers = [managerSees ? "Michael" : null, jessicaSees ? "Jessica" : null].filter(Boolean).join(" and ");
-      result = this.applyEffects(
-        {
-          reputation: Math.max(1, 3 + actBonus + hotBonus + chain + (bold ? 2 : 0) - (cautious ? 1 : 0)),
-          suspicion: -(3 + actBonus + hotBonus + chain) + (bold ? 2 : 0),
-          stress: (hot ? -1 : 1) + (cautious ? -2 : 0),
-          flags: hot ? { hotSpotWatched: true } : undefined,
-        },
-        `${watchers} ${watchers.includes(" and ") ? "watch" : "watches"} you ${flavor}. It reads as work.`,
-        "good",
-      );
-      tone = "good";
-    } else {
-      result = this.applyEffects(
-        {
-          stress: -(hot ? 5 + (this.twist?.modifiers?.hotspotBonus ?? 0) : 3) - stressBonus - (cautious ? 2 : 0),
-          suspicion: bold ? 2 : 0,
-        },
-        `Nobody official is watching. You ${flavor} anyway. The absurdity helps.`,
-        "good",
-      );
-      tone = "good";
-    }
-
-    this.actUses[propId] = previousUses + 1;
-    this.lastActProp = propId;
-    this.actStreak = streak;
-    this.bestActStreak = Math.max(this.bestActStreak, streak);
-    this.actCooldown = 1.8;
-    this._touchActivity(`Cover act: ${meta.name}`);
-    result.tone = tone;
-    result.speaker = managerSees ? "michael" : jessicaSees ? "jessica" : "narrator";
-    result.act = { propId, approachId: approach?.id ?? null, hot, watched, streak, uses: previousUses + 1 };
-
-    if (watched) {
-      const observation = previousUses === 0
-        ? `Saw you ${flavor}. Keep that energy.`
-        : `That's the second time you've ${flavor}. Find another bit.`;
-      if (managerSees) this.recordChat("michael", "them", observation);
-      if (jessicaSees) this.recordChat("jessica", "them", previousUses === 0 ? "Noted: visibly engaged." : "Repeated busywork pattern noted.");
-    }
     return result;
   }
 
@@ -1485,7 +1307,6 @@ export class GameState {
     };
 
     if (this.breakCooldown > 0) this.breakCooldown = Math.max(0, this.breakCooldown - step);
-    if (this.actCooldown > 0) this.actCooldown = Math.max(0, this.actCooldown - step);
     if (this.rumorCooldown > 0) this.rumorCooldown = Math.max(0, this.rumorCooldown - step);
 
     if (this.introComplete) {
@@ -1504,7 +1325,6 @@ export class GameState {
         if (this.idleSeconds >= 8) {
           const visible = managerSees || jessicaSees;
           this.suspicion = clamp(this.suspicion + (visible ? 1.45 : 0.65) * idleScale * suspicionGain * step);
-          this.actStreak = 0;
         }
       }
 
@@ -1527,7 +1347,7 @@ export class GameState {
       }
       if (this.idleSeconds >= 8 && !this.flags.idleWarn8) {
         this.flags.idleWarn8 = true;
-        this.notice("danger", "Idling flagged", "Standing still now burns Stress and Suspicion. Your cover-act chain is broken.", "bad");
+        this.notice("danger", "Idling flagged", "Standing still now burns Stress and Suspicion. Start a task or move.", "bad");
       }
     }
 
@@ -1695,20 +1515,15 @@ export class GameState {
         idleSeconds: Math.round(this.idleSeconds),
         sideTasks: { ...this.sideTasks },
         sideTasksCompleted: SIDE_TASK_IDS.filter((id) => this.sideTasks[id] === "done").length,
-        actBits: Object.values(this.actUses).reduce((total, uses) => total + uses, 0),
-        actStreak: this.bestActStreak,
         directivesCompleted,
         directivesTotal,
         directives: directives.map((directive) => ({ id: directive.id, title: directive.title, done: directive.done })),
         aiUses: this.aiUses,
-        aiCredits: this.aiCredits,
-        chatMessages: Object.values(this.chatHistory).reduce((total, messages) => total + messages.length, 0),
         cabinetFiddled: Boolean(this.flags.fiddledCabinet),
         lastPrank: this.lastPrank,
         mode: this.mode,
         dailyKey: this.dailyKey,
         twist: { id: this.twist.id, title: this.twist.title },
-        hotProp: this.hotProp,
         lies: this.lies.map((lie) => ({ ...lie })),
       },
     };
@@ -1745,7 +1560,7 @@ export class GameState {
     if (this.suspicion >= SHIFT_GOAL.suspicion) {
       return {
         title: "Lay low",
-        hint: "Avoid Michael and Jessica. Use an alibi or unseen prop.",
+        hint: "Avoid Michael and Jessica. Take a break, chat, or use NORTHSTAR AI.",
         tag: "LAY LOW",
         urgent: true,
       };
@@ -1753,7 +1568,7 @@ export class GameState {
     if (this.idleSeconds >= 4) {
       return {
         title: "Start an activity",
-        hint: "Idle raises Stress. Use a prop, chat, or open a job.",
+        hint: "Idle raises Stress. Start a side job, chat, or use the workstation.",
         tag: "LOOK BUSY",
         urgent: this.idleSeconds >= 8,
       };

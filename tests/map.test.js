@@ -86,7 +86,7 @@ test("content provides sixteen three-choice events, five side jobs, and six endi
     assert.equal(new Set(event.choices.map((choice) => choice.id)).size, 3);
   }
   assert.equal(Object.keys(SHIFT_TWISTS).length, 8);
-  assert.equal(Object.keys(SHIFT_DIRECTIVES).length, 8);
+  assert.equal(Object.keys(SHIFT_DIRECTIVES).length, 6);
   assert.equal(SIDE_TASK_IDS.length, 5);
   for (const id of SIDE_TASK_IDS) assert.equal(TASKS[id]?.side, true, id);
   assert.equal(Object.keys(ENDINGS).length, 6);
@@ -140,11 +140,12 @@ test("workstation and break station are reachable from the player spawn", () => 
   assert.equal(reachesRadius(PLAYER_SPAWN, BREAK_STATION, BREAK_STATION.radius), true);
 });
 
-test("every prop has a three-choice cover act scene and is reachable from the player spawn", () => {
+test("every prop serves a side job or utility and is reachable from the player spawn", () => {
   assert.deepEqual(PROP_INTERACTIONS.map((prop) => prop.id).sort(), Object.keys(PROP_META).sort());
   for (const [id, meta] of Object.entries(PROP_META)) {
-    assert.equal(meta.actScene?.choices?.length, 3, `${id} cover act choices`);
-    assert.equal(new Set(meta.actScene.choices.map((choice) => choice.id)).size, 3, `${id} unique cover act choices`);
+    assert.equal(meta.actScene, undefined, `${id} should not have a prop performance scene`);
+    assert.ok(meta.taskId || meta.utility, `${id} should provide a side job or utility`);
+    if (meta.taskId) assert.equal(TASKS[meta.taskId]?.side, true, `${id} side task`);
   }
   for (const prop of PROP_INTERACTIONS) {
     assert.equal(reachesRadius(PLAYER_SPAWN, prop, prop.radius), true, `${prop.id} should be reachable`);

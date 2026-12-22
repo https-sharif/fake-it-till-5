@@ -10,14 +10,11 @@ function emptyCareer() {
     bestScore: 0,
     bestGrade: null,
     endingsSeen: [],
-    propsMastered: [],
     totals: {
-      actBits: 0,
       tasks: 0,
       directives: 0,
       aiPrompts: 0,
       cabinetCapers: 0,
-      chatMessages: 0,
     },
     daily: {
       date: null,
@@ -30,12 +27,17 @@ function emptyCareer() {
 function normalizeCareer(raw) {
   const base = emptyCareer();
   if (!raw || typeof raw !== "object") return base;
+  const { propsMastered: _propsMastered, totals: rawTotals, ...rest } = raw;
   return {
     ...base,
-    ...raw,
+    ...rest,
     endingsSeen: Array.isArray(raw.endingsSeen) ? [...new Set(raw.endingsSeen)] : [],
-    propsMastered: Array.isArray(raw.propsMastered) ? [...new Set(raw.propsMastered)] : [],
-    totals: { ...base.totals, ...(raw.totals ?? {}) },
+    totals: {
+      tasks: Number(rawTotals?.tasks) || 0,
+      directives: Number(rawTotals?.directives) || 0,
+      aiPrompts: Number(rawTotals?.aiPrompts) || 0,
+      cabinetCapers: Number(rawTotals?.cabinetCapers) || 0,
+    },
     daily: { ...base.daily, ...(raw.daily ?? {}) },
   };
 }
@@ -82,13 +84,6 @@ export const CAREER_ACHIEVEMENTS = [
     complete: (career) => career.shifts >= 1,
   },
   {
-    id: "method_actor",
-    name: "Method Actor",
-    description: "Perform 10 cover acts across all your shifts.",
-    progress: (career) => `${Math.min(career.totals.actBits, 10)}/10`,
-    complete: (career) => career.totals.actBits >= 10,
-  },
-  {
     id: "task_runner",
     name: "Floor Runner",
     description: "Complete 10 side jobs.",
@@ -105,7 +100,7 @@ export const CAREER_ACHIEVEMENTS = [
   {
     id: "prompt_engineer",
     name: "Prompt Engineer",
-    description: "Spend 10 credits on NORTHSTAR AI.",
+    description: "Use NORTHSTAR AI 10 times.",
     progress: (career) => `${Math.min(career.totals.aiPrompts, 10)}/10`,
     complete: (career) => career.totals.aiPrompts >= 10,
   },
@@ -158,15 +153,10 @@ export function recordCareerRun(state, storage = globalThis.localStorage) {
 
   const newEnding = !career.endingsSeen.includes(ending.id);
   if (newEnding) career.endingsSeen.push(ending.id);
-  for (const propId of Object.keys(state.actUses ?? {})) {
-    if (state.actUses[propId] > 0 && !career.propsMastered.includes(propId)) career.propsMastered.push(propId);
-  }
 
-  career.totals.actBits += stats.actBits ?? 0;
   career.totals.tasks += stats.sideTasksCompleted ?? 0;
   career.totals.directives += stats.directivesCompleted ?? 0;
   career.totals.aiPrompts += stats.aiUses ?? 0;
-  career.totals.chatMessages += stats.chatMessages ?? 0;
   career.totals.cabinetCapers += stats.sideTasks?.caper === "done" ? 1 : 0;
 
   if (state.mode === "daily" && state.dailyKey) {

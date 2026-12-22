@@ -6,7 +6,7 @@ import {
   EVENT_DRAW_COUNT,
   EVENT_IDS,
   EVENTS,
-  NPC_PROFILES,
+  NPCS,
   OFFICE_PRANKS,
 } from "../src/game/content.js";
 import { loadLeaderboard, saveToLeaderboard, sanitizeInitials } from "../src/game/leaderboard.js";
@@ -118,7 +118,7 @@ test("idling at the desk burns stress and fails the shift before 5 PM", () => {
   assert.ok(state.ending.finalMinute < 17 * 60, `Ended at ${formatClock(state.ending.finalMinute)}`);
 });
 
-test("automation delivery resolves the Python lie and earns deception credit", () => {
+test("automation delivery resolves the Python lie and earns deception score", () => {
   const state = new GameState(9);
   state.startRun(9);
   completeIntro(state, { alex: "send_it" });
@@ -205,7 +205,7 @@ test("automation minigame tiers decide whether the report is actually delivered"
   assert.equal(retry.automationFailed, false);
 });
 
-test("clearing automation as the Python expert resolves the lie and earns credit", () => {
+test("clearing automation as the Python expert resolves the lie and earns deception score", () => {
   const state = new GameState(19);
   state.startRun(19);
   completeIntro(state, { lie: "lie", alex: "send_it", assignment: "accept" });
@@ -329,8 +329,8 @@ test("burnout, exposure, and perfect scoring are bounded correctly", () => {
   const perfect = new GameState(3);
   perfect.startRun(3);
   completeIntro(perfect);
-  perfect.directiveIds = ["hot_act", "cabinet_fiddler"];
-  perfect.flags = { ...perfect.flags, hotSpotWatched: true };
+  perfect.directiveIds = ["ai_whisperer", "cabinet_fiddler"];
+  perfect.aiUses = 3;
   perfect.sideTasks = { ...perfect.sideTasks, caper: "done" };
   Object.assign(perfect, {
     automationDone: true,
@@ -338,6 +338,7 @@ test("burnout, exposure, and perfect scoring are bounded correctly", () => {
     reputation: 100,
     suspicion: 0,
     stress: 0,
+    exposureEvents: 0,
     successfulDeceptions: 4,
   });
   perfect.finish("finish");
@@ -359,8 +360,8 @@ test("all six endings are defined and reachable through score state", () => {
   const state = new GameState(4);
   state.startRun(4);
   completeIntro(state);
-  state.directiveIds = ["hot_act", "cabinet_fiddler"];
-  state.flags = { ...state.flags, hotSpotWatched: true };
+  state.directiveIds = ["ai_whisperer", "cabinet_fiddler"];
+  state.aiUses = 3;
   state.sideTasks = { ...state.sideTasks, caper: "done" };
   Object.assign(state, {
     automationDone: true,
@@ -376,78 +377,53 @@ test("all six endings are defined and reachable through score state", () => {
   assert.equal(state.ending.grade, "A");
 });
 
-test("seeded chat histories give every character a past and a present opener", () => {
+test("dialogue context stays internal for AI without a visible chat history", () => {
   const state = new GameState(30);
   state.startRun(30);
-  for (const [id, profile] of Object.entries(NPC_PROFILES)) {
-    const thread = state.chatHistory[id];
-    assert.ok(thread.length >= profile.history.length + 1, id);
-    for (const seeded of profile.history) {
-      assert.ok(thread.some((message) => message.text === seeded.text), `${id} missing seeded message`);
-    }
-    assert.ok(thread.some((message) => message.stamp?.startsWith("TODAY")), `${id} missing opener`);
-  }
-  assert.ok(state.chatHistory.ai.length >= 3);
+  completeIntro(state, { alex: "confess" });
+  assert.equal(state.chatHistory, undefined);
+  assert.ok(Array.isArray(state.aiContext));
+  assert.ok(state.aiContext.some((entry) => entry.source === "michael"));
+  assert.ok(state.aiContext.some((entry) => entry.source === "alex"));
+
+  const before = state.aiContext.length;
+  const summary = state.askAi("Summarize my shift");
+  assert.ok(state.aiContext.length > before);
+  assert.ok(state.aiContext.some((entry) => entry.role === "user" && entry.text === "Summarize my shift"));
+  assert.ok(state.aiContext.some((entry) => entry.role === "assistant" && entry.text === summary.text));
 });
 
-test("cover acts reward watched approaches, mark hot spots, chain props, and respect cooldown", () => {
+test("dialogue meter deltas stay whole numbers after passive fractional pressure", () => {
   const state = new GameState(32);
   state.startRun(32);
   completeIntro(state, { alex: "confess" });
   state.twist = { id: "none", modifiers: {} };
-  state.hotProp = "office_plant";
-  state.reputation = 50;
-  state.suspicion = 40;
-  state.stress = 40;
-  state.lastContext = { ...state.lastContext, managerSees: true, jessicaSees: false };
-  const michaelMessages = state.chatHistory.michael.length;
+  state.stress = 57.483;
+  state.suspicion = 31.999;
 
-  const watched = state.performAct("office_plant", "consultant");
-  assert.equal(watched.act.watched, true);
-  assert.equal(watched.act.hot, true);
-  assert.equal(watched.act.approachId, "consultant");
-  assert.equal(watched.act.streak, 1);
-  assert.equal(state.flags.hotSpotWatched, true);
-  assert.ok(state.reputation > 50);
-  assert.ok(state.suspicion < 40);
-  assert.equal(state.chatHistory.michael.length, michaelMessages + 1);
-  assert.match(state.chatHistory.michael.at(-1).text, /brief the fern/i);
+  const result = state.applyEffects({ stress: 4, suspicion: -3 }, "Clean numbers.");
+  const deltas = Object.fromEntries(result.changes.map((change) => [change.key, change.value]));
+  assert.deepEqual(deltas, { suspicion: -3, stress: 4 });
+  for (const change of result.changes) assert.equal(Number.isInteger(change.value), true);
 
-  state.actCooldown = 0;
-  state.lastContext = { ...state.lastContext, managerSees: false, jessicaSees: false };
-  const stressBefore = state.stress;
-  const unseen = state.performAct("hr_filing", "decoy");
-  assert.equal(unseen.act.watched, false);
-  assert.equal(unseen.act.streak, 2);
-  assert.equal(state.bestActStreak, 2);
-  assert.ok(state.stress < stressBefore);
-
-  state.actCooldown = 0;
-  const repeat = state.performAct("hr_filing", "decoy");
-  assert.equal(repeat.act.streak, 1);
-  assert.equal(repeat.tone, "neutral");
-
-  state.actCooldown = 1.8;
-  const usesBefore = state.actUses.office_plant;
-  const cooldown = state.performAct("office_plant", "consultant");
-  assert.match(cooldown.text, /second to breathe/i);
-  assert.equal(state.actUses.office_plant, usesBefore);
+  const ui = Object.create(GameUI.prototype);
+  const html = ui._deltaChips([{ key: "stress", label: "Stress", value: 3.000000000000014 }]);
+  assert.match(html, />\+3</);
+  assert.doesNotMatch(html, /\.\d/);
 });
 
-test("cabinet caper pays intel and AI credit when clear and exposes you when Michael watches", () => {
+test("cabinet caper pays intel when clear and exposes you when Michael watches", () => {
   const clear = new GameState(33);
   clear.startRun(33);
   completeIntro(clear, { alex: "confess" });
   clear.twist = { id: "none", modifiers: {} };
   clear.lastContext = { ...clear.lastContext, managerSees: false, jessicaSees: false };
   clear.rng = () => 0.99;
-  const clearCredits = clear.aiCredits;
   const clearResult = clear.resolveSideTask("caper", 1);
   assert.equal(clear.sideTasks.caper, "done");
   assert.equal(clear.flags.fiddledCabinet, true);
   assert.equal(clear.flags.managerIntel, true);
   assert.equal(clear.lastPrank, OFFICE_PRANKS.at(-1));
-  assert.equal(clear.aiCredits, clearCredits + 1);
   assert.match(clearResult.text, /Next risk:/);
 
   const caught = new GameState(34);
@@ -456,35 +432,30 @@ test("cabinet caper pays intel and AI credit when clear and exposes you when Mic
   caught.twist = { id: "none", modifiers: {} };
   caught.lastContext = { ...caught.lastContext, managerSees: true, jessicaSees: false };
   caught.rng = () => 0;
-  const caughtCredits = caught.aiCredits;
   const caughtResult = caught.resolveSideTask("caper", 1);
   assert.equal(caught.sideTasks.caper, "failed");
   assert.equal(caught.flags.fiddledCabinet, undefined);
   assert.equal(caught.exposureEvents, 1);
-  assert.equal(caught.aiCredits, caughtCredits);
   assert.equal(caughtResult.speaker, "michael");
   assert.match(caughtResult.text, /alphabetized/i);
 });
 
-test("plant stash and water-cooler rumours supply credits, stress relief, and intel", () => {
+test("plant stash and water-cooler rumours supply stress relief and intel", () => {
   const state = new GameState(35);
   state.startRun(35);
   completeIntro(state, { alex: "confess" });
   state.twist = { id: "none", modifiers: {} };
-  state.aiCredits = 2;
   state.stress = 60;
   state.suspicion = 40;
 
   const stash = state.searchPlantStash();
   assert.equal(state.flags.plantStashUsed, true);
-  assert.equal(state.aiCredits, 3);
   assert.equal(state.stress, 50);
   assert.equal(state.suspicion, 39);
-  assert.match(stash.text, /NORTHSTAR AI credit/i);
+  assert.match(stash.text, /granola bar/i);
 
   const emptyStash = state.searchPlantStash();
   assert.equal(emptyStash.changes.length, 0);
-  assert.equal(state.aiCredits, 3);
   assert.match(emptyStash.text, /given all it has/i);
 
   state.lastContext = { ...state.lastContext, managerSees: true, jessicaSees: false };
@@ -509,39 +480,29 @@ test("plant stash and water-cooler rumours supply credits, stress relief, and in
   const unseenRumor = state.workRumor();
   assert.equal(state.stress, 45);
   assert.equal(state.suspicion, 41);
-  assert.ok(unseenRumor.text.includes(state.getHotPropName()));
+  assert.match(unseenRumor.text, /Next risk:/);
 });
 
-test("AI prompts respond locally, log both sides of the chat, and spend credits", () => {
+test("AI prompts respond locally and keep both sides in internal context", () => {
   const state = new GameState(36);
   state.startRun(36);
   completeIntro(state, { alex: "confess" });
-  state.aiCredits = 3;
-  const chatBefore = state.chatHistory.ai.length;
+  const contextBefore = state.aiContext.length;
 
   const summary = state.askAi("Summarize my shift");
   assert.match(summary.text, /Productivity/);
-  assert.equal(state.aiCredits, 2);
   assert.equal(state.aiUses, 1);
   assert.equal(state.aiLogs.at(-1).actionId, "prompt");
-  assert.equal(state.chatHistory.ai.length, chatBefore + 2);
-  assert.ok(state.chatHistory.ai.some((message) => message.from === "you" && /Summarize my shift/.test(message.text)));
-  assert.ok(state.chatHistory.ai.some((message) => message.from === "ai" && message.text === summary.text));
+  assert.equal(state.aiContext.length, contextBefore + 2);
+  assert.ok(state.aiContext.some((entry) => entry.role === "user" && /Summarize my shift/.test(entry.text)));
+  assert.ok(state.aiContext.some((entry) => entry.role === "assistant" && entry.text === summary.text));
 
   const roast = state.askAi("Roast my productivity");
   assert.match(roast.text, /Confidence: 94%/);
-  assert.equal(state.aiCredits, 1);
   assert.equal(state.aiUses, 2);
 
   const blank = state.askAi(" ");
   assert.equal(blank.ok, false);
-  assert.equal(state.aiCredits, 1);
-  assert.equal(state.aiUses, 2);
-
-  state.aiCredits = 0;
-  const empty = state.askAi("Summarize my shift");
-  assert.equal(empty.ok, false);
-  assert.match(empty.text, /No AI credits/i);
   assert.equal(state.aiUses, 2);
 });
 
@@ -549,7 +510,6 @@ test("the third AI use queues an audit even after the complication deck is exhau
   const state = new GameState(37);
   state.startRun(37);
   completeIntro(state, { alex: "confess" });
-  state.aiCredits = 5;
   state.aiUses = 2;
   state.eventDeck = ["unexpected_meeting", "coworker_help"];
   state.eventCursor = 2;
@@ -559,29 +519,27 @@ test("the third AI use queues an audit even after the complication deck is exhau
   const result = state.useAi("scan");
   assert.ok(result);
   assert.equal(state.aiUses, 3);
-  assert.equal(state.aiCredits, 4);
   assert.equal(state.flags.aiAuditQueued, true);
   assert.equal(state.pendingEventId, "ai_audit");
   assert.equal(state.getNextEventPreview().id, "ai_audit");
   assert.ok(state.notices.some((notice) => /AI usage flagged/i.test(notice.title)));
 });
 
-test("shift directives complete from watched cover acts, social chats, and side jobs", () => {
-  const actState = new GameState(38);
-  actState.startRun(38);
-  completeIntro(actState, { alex: "confess" });
-  actState.directiveIds = ["hot_act", "method_actor"];
-  assert.equal(actState.getDirectiveCounts().completed, 0);
-  actState.flags.hotSpotWatched = true;
-  actState.actStreak = 3;
-  actState.bestActStreak = 3;
-  actState._checkDirectives();
-  assert.equal(actState.getDirectiveProgress("hot_act"), 1);
-  assert.equal(actState.getDirectiveProgress("method_actor"), 3);
-  assert.equal(actState.getDirectiveCounts().completed, 2);
-  assert.equal(actState.getDirectiveCounts().progress, 4);
-  assert.equal(actState.getDirectiveCounts().target, 4);
-  assert.equal(actState.notices.filter((notice) => notice.title.startsWith("Directive complete")).length, 2);
+test("shift directives complete from AI use, social chats, and side jobs", () => {
+  const directState = new GameState(38);
+  directState.startRun(38);
+  completeIntro(directState, { alex: "confess" });
+  directState.directiveIds = ["ai_whisperer", "cabinet_fiddler"];
+  assert.equal(directState.getDirectiveCounts().completed, 0);
+  directState.aiUses = 3;
+  directState.sideTasks.caper = "done";
+  directState._checkDirectives();
+  assert.equal(directState.getDirectiveProgress("ai_whisperer"), 3);
+  assert.equal(directState.getDirectiveProgress("cabinet_fiddler"), 1);
+  assert.equal(directState.getDirectiveCounts().completed, 2);
+  assert.equal(directState.getDirectiveCounts().progress, 4);
+  assert.equal(directState.getDirectiveCounts().target, 4);
+  assert.equal(directState.notices.filter((notice) => notice.title.startsWith("Directive complete")).length, 2);
 
   const socialState = new GameState(39);
   socialState.startRun(39);
@@ -590,7 +548,7 @@ test("shift directives complete from watched cover acts, social chats, and side 
   socialState.suspicion = 20;
   socialState.stress = 30;
   socialState.reputation = 60;
-  for (const npcId of Object.keys(NPC_PROFILES)) {
+  for (const npcId of Object.keys(NPCS)) {
     while (socialState.getFreeTalkChoices(npcId).length) {
       const [choice] = socialState.getFreeTalkChoices(npcId);
       socialState.freeTalk(npcId, choice.id);
@@ -602,7 +560,7 @@ test("shift directives complete from watched cover acts, social chats, and side 
   assert.equal(socialState.getDirectiveCounts().completed, 2);
 });
 
-test("keyboard shortcuts ignore typed letters while an input is focused", () => {
+test("keyboard interaction ignores typed letters and has no chat-history shortcut", () => {
   const ui = Object.create(GameUI.prototype);
   ui.minigameOpen = false;
   ui.minigames = null;
@@ -613,18 +571,27 @@ test("keyboard shortcuts ignore typed letters while an input is focused", () => 
   ui.leaderboardModal = { classList: { contains: () => true } };
   ui.state = { running: true, ended: false, introComplete: true };
   ui.canPlayerMove = () => true;
-  let opened = 0;
-  ui.openThreads = () => {
-    opened += 1;
+  let interacted = 0;
+  ui.interact = () => {
+    interacted += 1;
   };
+  ui.nearbyTarget = { id: "michael", kind: "npc" };
 
   GameUI.prototype._onKeyDown.call(ui, {
-    key: "c",
+    key: "e",
     repeat: false,
     target: { tagName: "INPUT" },
     preventDefault() {},
   });
-  assert.equal(opened, 0);
+  assert.equal(interacted, 0);
+
+  GameUI.prototype._onKeyDown.call(ui, {
+    key: "e",
+    repeat: false,
+    target: { tagName: "DIV" },
+    preventDefault() {},
+  });
+  assert.equal(interacted, 1);
 
   GameUI.prototype._onKeyDown.call(ui, {
     key: "c",
@@ -632,7 +599,7 @@ test("keyboard shortcuts ignore typed letters while an input is focused", () => 
     target: { tagName: "DIV" },
     preventDefault() {},
   });
-  assert.equal(opened, 1);
+  assert.equal(interacted, 1);
 });
 
 test("leaderboard sanitizes initials, sorts high scores, and keeps only top ten", () => {

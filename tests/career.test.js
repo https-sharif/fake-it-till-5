@@ -31,13 +31,12 @@ function startedState(seed) {
   return state;
 }
 
-test("career runs persist totals, ending discovery, props, and achievements", () => {
+test("career runs persist totals, ending discovery, and achievements", () => {
   const storage = createMemoryStorage();
   const state = startedState(101);
-  state.actUses = { office_plant: 4, hr_filing: 4, manager_pc: 2 };
   state.sideTasks = { projector: "done", filing: "done", snoop: "done", caper: "done", spin: "done" };
-  state.directiveIds = ["hot_act", "cabinet_fiddler"];
-  state.flags.hotSpotWatched = true;
+  state.directiveIds = ["ai_whisperer", "cabinet_fiddler"];
+  state.aiUses = 3;
   state.flags.fiddledCabinet = true;
   state.automationDone = true;
   state.finish("finish");
@@ -49,15 +48,13 @@ test("career runs persist totals, ending discovery, props, and achievements", ()
   assert.equal(record.career.bestScore, state.ending.total);
   assert.equal(record.career.bestGrade, state.ending.grade);
   assert.deepEqual(record.career.endingsSeen, [state.ending.id]);
-  assert.deepEqual([...record.career.propsMastered].sort(), ["hr_filing", "manager_pc", "office_plant"]);
-  assert.equal(record.career.totals.actBits, 10);
   assert.equal(record.career.totals.tasks, 5);
   assert.equal(record.career.totals.directives, 2);
+  assert.equal(record.career.totals.aiPrompts, 3);
   assert.equal(record.career.totals.cabinetCapers, 1);
-  assert.ok(record.career.totals.chatMessages > 0);
   assert.deepEqual(
     record.newAchievements.map((achievement) => achievement.id),
-    ["first_shift", "method_actor", "boss_drawer"],
+    ["first_shift", "boss_drawer"],
   );
 
   const persisted = loadCareer(storage);
@@ -77,7 +74,6 @@ test("later runs add new endings without duplicating discovery entries", () => {
 
   const burnoutRun = {
     ending: { ...firstState.ending, id: "burnout", title: ENDINGS.burnout.title, total: 0, grade: "F" },
-    actUses: {},
     mode: "standard",
     dailyKey: null,
   };
@@ -101,19 +97,19 @@ test("daily shifts keep the day's best score and advance consecutive-day streaks
   const ending = base.ending;
 
   const dayOne = recordCareerRun(
-    { ending: { ...ending, total: 620 }, actUses: {}, mode: "daily", dailyKey: "2026-03-10" },
+    { ending: { ...ending, total: 620 }, mode: "daily", dailyKey: "2026-03-10" },
     storage,
   );
   assert.deepEqual(dayOne.career.daily, { date: "2026-03-10", best: 620, streak: 1 });
 
   const dayOneRetry = recordCareerRun(
-    { ending: { ...ending, total: 700 }, actUses: {}, mode: "daily", dailyKey: "2026-03-10" },
+    { ending: { ...ending, total: 700 }, mode: "daily", dailyKey: "2026-03-10" },
     storage,
   );
   assert.deepEqual(dayOneRetry.career.daily, { date: "2026-03-10", best: 700, streak: 1 });
 
   const dayTwo = recordCareerRun(
-    { ending: { ...ending, total: 500 }, actUses: {}, mode: "daily", dailyKey: "2026-03-11" },
+    { ending: { ...ending, total: 500 }, mode: "daily", dailyKey: "2026-03-11" },
     storage,
   );
   assert.deepEqual(dayTwo.career.daily, { date: "2026-03-11", best: 500, streak: 2 });
@@ -137,10 +133,10 @@ test("daily runs use a shared date seed and career storage recovers from corrupt
   assert.deepEqual(fallback.endingsSeen, []);
   assert.equal(formatDateKey(new Date(2026, 0, 5)), "2026-01-05");
 
-  assert.equal(saveCareer({ shifts: 2, endingsSeen: ["exposed", "exposed"], totals: { actBits: 4 } }, storage), true);
+  assert.equal(saveCareer({ shifts: 2, endingsSeen: ["exposed", "exposed"], totals: { tasks: 4 } }, storage), true);
   const normalized = loadCareer(storage);
   assert.equal(normalized.shifts, 2);
   assert.deepEqual(normalized.endingsSeen, ["exposed"]);
-  assert.equal(normalized.totals.actBits, 4);
-  assert.equal(normalized.totals.tasks, 0);
+  assert.equal(normalized.totals.tasks, 4);
+  assert.equal(normalized.totals.directives, 0);
 });
