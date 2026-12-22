@@ -85,8 +85,6 @@ export class GameState {
     this.clockPaused = false;
     this.realTime = 0;
     this.clock = SHIFT_START;
-    this.reputation = 58;
-    this.suspicion = 14;
     this.stress = 24;
     this.productivity = 0;
 
@@ -105,7 +103,6 @@ export class GameState {
     this.breakCooldown = 0;
     this.rumorCooldown = 0;
     this.successfulDeceptions = 0;
-    this.exposureEvents = 0;
     this.lies = [];
     this.flags = { freeTalk: {} };
     this.trust = { sarah: 0, alex: 0, jessica: 0, michael: 0 };
@@ -188,9 +185,13 @@ export class GameState {
       case "side_hustler":
         return Math.min(sideDone, SHIFT_DIRECTIVES.side_hustler?.target ?? 2);
       case "clean_operator":
-        return this.clock >= SHIFT_END && this.exposureEvents === 0 && this.suspicion < 40 ? 1 : 0;
-      case "spin_doctor":
-        return this.sideTasks.spin === "done" ? 1 : 0;
+        return this.clock >= SHIFT_END &&
+          this.stress < 40 &&
+          SIDE_TASK_IDS.every((taskId) => this.sideTasks[taskId] !== "failed")
+          ? 1
+          : 0;
+      case "green_thumb":
+        return this.flags.wateredPlants ? 1 : 0;
       default:
         return 0;
     }
@@ -282,38 +283,30 @@ export class GameState {
 
   _changeLabel(key) {
     return {
-      reputation: "Reputation",
-      suspicion: "Suspicion",
       stress: "Stress",
       productivity: "Productivity",
-      deceptions: "Deception",
-      exposure: "Exposure",
     }[key];
   }
 
   applyEffects(effects = {}, text = null, tone = "neutral") {
     const changes = [];
     const numericKeys = [
-      ["reputation", "reputation"],
-      ["suspicion", "suspicion"],
       ["stress", "stress"],
       ["productivity", "productivity"],
-      ["deceptions", "successfulDeceptions"],
-      ["exposure", "exposureEvents"],
     ];
 
     for (const [effectKey, property] of numericKeys) {
       if (effects[effectKey] === undefined) continue;
       const before = this[property];
-      if (effectKey === "deceptions" || effectKey === "exposure") {
-        this[property] = Math.max(0, before + effects[effectKey]);
-      } else {
-        this[property] = clamp(before + effects[effectKey]);
-      }
+      this[property] = clamp(before + effects[effectKey]);
       const value = Math.round(this[property] - before);
       if (value !== 0) {
         changes.push({ key: effectKey, label: this._changeLabel(effectKey), value });
       }
+    }
+
+    if (effects.deceptions !== undefined) {
+      this.successfulDeceptions = Math.max(0, this.successfulDeceptions + effects.deceptions);
     }
 
     if (effects.flags) this.flags = { ...this.flags, ...effects.flags };
@@ -333,13 +326,7 @@ export class GameState {
 
   _checkThresholds() {
     if (!this.running || this.ended) return;
-    if (this.suspicion >= 100) {
-      this.finish("exposed");
-    } else if (this.stress >= 100) {
-      this.finish("burnout");
-    } else if (this.reputation <= 0) {
-      this.finish("exposed");
-    }
+    if (this.stress >= 100) this.finish("burnout");
     if (this.ended) return;
     if (this.stress >= SHIFT_GOAL.stress && !this.flags.stress75) {
       this.flags.stress75 = true;
@@ -348,15 +335,6 @@ export class GameState {
     if (this.stress >= 90 && !this.flags.stress90) {
       this.flags.stress90 = true;
       this.notice("danger", "About to snap", "One more hit could end the shift.", "bad");
-    }
-    if (this.suspicion >= 85 && !this.flags.sus85) {
-      this.flags.sus85 = true;
-      this.notice(
-        "danger",
-        "People are asking questions",
-        "Suspicion is critical. One more slip could expose you.",
-        "bad",
-      );
     }
   }
 
@@ -367,15 +345,11 @@ export class GameState {
       this.preparedExcuses -= 1;
       excuseBonus = 0.12;
     }
-    const chance = clamp(
-      baseChance + (this.reputation - 50) / 250 - Math.max(0, activeLies - 1) * 0.06 + excuseBonus,
-      0.22,
-      0.92,
-    );
+    const chance = clamp(baseChance - Math.max(0, activeLies - 1) * 0.06 + excuseBonus, 0.22, 0.92);
     const won = this.rng() < chance;
     const effects = { ...(won ? success : failure) };
     if (won) effects.deceptions = (effects.deceptions ?? 0) + 1;
-    else effects.exposure = Math.max(1, effects.exposure ?? 0);
+    else effects.flags = { ...(effects.flags ?? {}), caught: true };
     effects.stress = (effects.stress ?? 0) + (won ? 3 : 9);
     const resultText = won ? successText : failureText;
     const result = this.applyEffects(
@@ -398,7 +372,7 @@ export class GameState {
       this.flags.pythonLied = true;
       this._addLie("python", "Python fluency", "intro");
       result = this.applyEffects(
-        { reputation: 8, suspicion: 6, stress: 5 },
+        { stress: 5 },
         "Michael grins. \"Perfect.\" You have no idea what Python is.",
         "good",
       );
@@ -406,13 +380,13 @@ export class GameState {
       this.flags.pythonLied = true;
       this._addLie("python", "Python 'dabbling'", "intro");
       result = this.applyEffects(
-        { reputation: 2, suspicion: 2, stress: 2 },
+        { stress: 2 },
         "Michael hears \"available.\" You hear alarm bells.",
         "neutral",
       );
     } else {
       result = this.applyEffects(
-        { reputation: -4, suspicion: -1, stress: -2 },
+        { stress: -2 },
         "Michael frowns. \"Right. We'll find you something.\"",
         "neutral",
       );
@@ -435,13 +409,13 @@ export class GameState {
       if (lying) {
         this.flags.alexAsked = true;
         result = this.applyEffects(
-          { suspicion: 6, reputation: 1, stress: 4 },
+          { stress: 4 },
           "Alex sends a 400-line script. You send a thumbs-up and a prayer.",
           "neutral",
         );
       } else {
         result = this.applyEffects(
-          { stress: -1, reputation: 2, trust: { alex: 1 } },
+          { stress: -1, trust: { alex: 1 } },
           "You admit you're no wizard. Alex sends a simpler file.",
           "good",
         );
@@ -452,8 +426,8 @@ export class GameState {
         result = this.attemptDeception({
           label: "Stalling Alex",
           baseChance: 0.7,
-          success: { suspicion: 3 },
-          failure: { suspicion: 13, reputation: -5, exposure: 1 },
+          success: { stress: 1 },
+          failure: { stress: 10, flags: { caught: true } },
           successText:
             "Alex rolls back to IT. You bought time, not knowledge.",
           failureText:
@@ -471,13 +445,13 @@ export class GameState {
         this._resolveLie("python", "confessed");
         this.flags.alexConfessed = true;
         result = this.applyEffects(
-          { reputation: -6, suspicion: -8, stress: -12, trust: { alex: 1 } },
+          { stress: -12, trust: { alex: 1 } },
           "\"I oversold the Python thing.\" Alex exhales. \"Thank God.\"",
           "good",
         );
       } else {
         result = this.applyEffects(
-          { reputation: 2, suspicion: -2, stress: -2, trust: { alex: 1 } },
+          { stress: -2, trust: { alex: 1 } },
           "You give Alex a straight answer. He relaxes.",
           "good",
         );
@@ -501,19 +475,19 @@ export class GameState {
     let result;
     if (choiceId === "accept") {
       result = this.applyEffects(
-        { reputation: 6, suspicion: 4, stress: 7 },
+        { stress: 7 },
         "\"Consider it automated.\" Your brain files a formal objection.",
         "good",
       );
     } else if (choiceId === "caveat") {
       result = this.applyEffects(
-        { reputation: 1, suspicion: 2, stress: 3 },
+        { stress: 3 },
         "\"I'll need access and a small miracle.\" Michael writes it down.",
         "neutral",
       );
     } else {
       result = this.applyEffects(
-        { reputation: -7, suspicion: 6, stress: 9 },
+        { stress: 9 },
         "Michael's face closes. \"No. You've got it.\"",
         "bad",
       );
@@ -568,7 +542,7 @@ export class GameState {
     if (choiceId === "stackoverflow") {
       if (tier === "clear") {
         result = this.applyEffects(
-          { productivity: 36, reputation: 7, suspicion: 2, stress: -4, deceptions: hadLie ? 1 : 0 },
+          { productivity: 36, stress: -4, deceptions: hadLie ? 1 : 0 },
           "It runs. You exhale for the first time today.",
           "good",
         );
@@ -579,14 +553,14 @@ export class GameState {
         this._completeAutomation();
       } else if (tier === "partial") {
         result = this.applyEffects(
-          { productivity: 22, reputation: 1, suspicion: 7, stress: 8 },
+          { productivity: 22, stress: 8 },
           "The script runs with three warnings and one prayer.",
           "neutral",
         );
         this._completeAutomation();
       } else {
         result = this.applyEffects(
-          { productivity: 4, reputation: -4, suspicion: 6, stress: 14 },
+          { productivity: 4, stress: 14 },
           "The script crashes. Stack Overflow has no answers.",
           "bad",
         );
@@ -594,7 +568,7 @@ export class GameState {
     } else if (choiceId === "ask_alex") {
       if (tier === "clear" && this.flags.alexStalled) {
         result = this.applyEffects(
-          { productivity: 28, reputation: 2, suspicion: 6, stress: -2, trust: { alex: 1 } },
+          { productivity: 28, stress: -2, trust: { alex: 1 } },
           "Alex helps, but makes you type. \"You said you knew this.\"",
           "neutral",
         );
@@ -602,8 +576,6 @@ export class GameState {
         result = this.applyEffects(
           {
             productivity: 34,
-            reputation: 6,
-            suspicion: 1,
             stress: -5,
             trust: { alex: 1 },
             deceptions: hadLie ? 1 : 0,
@@ -613,13 +585,13 @@ export class GameState {
         );
       } else if (tier === "partial") {
         result = this.applyEffects(
-          { productivity: 20, reputation: -1, suspicion: 6, stress: 7, trust: { alex: 1 } },
+          { productivity: 20, stress: 7, trust: { alex: 1 } },
           "Alex fixes half. The rest is comments and hope.",
           "neutral",
         );
       } else {
         result = this.applyEffects(
-          { productivity: 4, reputation: -2, suspicion: 7, stress: 13 },
+          { productivity: 4, stress: 13 },
           "Alex watches you miss the same bracket three times.",
           "bad",
         );
@@ -634,7 +606,7 @@ export class GameState {
     } else if (choiceId === "copy_code") {
       if (tier === "clear") {
         result = this.applyEffects(
-          { productivity: 46, reputation: 4, suspicion: 14, stress: 6, deceptions: hadLie ? 1 : 0 },
+          { productivity: 46, stress: 6, deceptions: hadLie ? 1 : 0 },
           "It runs. Nobody reads the warnings.",
           "good",
         );
@@ -645,7 +617,7 @@ export class GameState {
         this._completeAutomation();
       } else if (tier === "partial") {
         result = this.applyEffects(
-          { productivity: 28, reputation: -2, suspicion: 18, stress: 12 },
+          { productivity: 28, stress: 12, flags: { caught: true } },
           "It runs, emails Finance a test file, and prints \"lol.\" Michael sees.",
           "bad",
         );
@@ -653,7 +625,7 @@ export class GameState {
       } else {
         if (hadLie) this._resolveLie("python", "blown");
         result = this.applyEffects(
-          { productivity: 4, reputation: -8, suspicion: 18, stress: 18, exposure: 1 },
+          { productivity: 4, stress: 18, flags: { caught: true } },
           "It emails Finance a test file and prints \"lol.\" Michael sees.",
           "bad",
         );
@@ -663,14 +635,14 @@ export class GameState {
       if (tier === "clear" && hadLie) {
         this._resolveLie("python", "blown");
         result = this.applyEffects(
-          { productivity: 24, reputation: -3, suspicion: 9, stress: -5 },
+          { productivity: 24, stress: -5 },
           "Macros work. Michael asks why the Python expert used a spreadsheet.",
           "neutral",
         );
         this._completeAutomation();
       } else if (tier === "clear") {
         result = this.applyEffects(
-          { productivity: 24, reputation: 4, suspicion: -3, stress: -5 },
+          { productivity: 24, stress: -5 },
           "Ugly macros. It works. Michael shrugs.",
           "good",
         );
@@ -679,8 +651,8 @@ export class GameState {
         if (hadLie) this._resolveLie("python", "blown");
         result = this.applyEffects(
           hadLie
-            ? { productivity: 14, reputation: -4, suspicion: 10, stress: 5 }
-            : { productivity: 14, reputation: -2, suspicion: 4, stress: 5 },
+            ? { productivity: 14, stress: 5, flags: { caught: true } }
+            : { productivity: 14, stress: 5 },
           hadLie
             ? "The macros work. Michael asks why a Python expert needed them."
             : "The macros mostly work. The formatting does not.",
@@ -689,7 +661,7 @@ export class GameState {
         this._completeAutomation();
       } else {
         result = this.applyEffects(
-          { productivity: 2, reputation: -4, suspicion: 6, stress: 12 },
+          { productivity: 2, stress: 12 },
           "The macro loops forever. Alt-F4 is not a strategy.",
           "bad",
         );
@@ -719,7 +691,7 @@ export class GameState {
     const hadLie = this.hasActiveLie("python");
     if (hadLie) this._resolveLie("python", "blown");
     const result = this.applyEffects(
-      { reputation: -15, suspicion: 22, stress: 18, exposure: 1 },
+      { productivity: -10, stress: 18, flags: { caught: true } },
       "2:00 PM. Still no automation. Michael forwards the reminder: \"Well?\"",
       "bad",
     );
@@ -743,7 +715,7 @@ export class GameState {
       this.breakCooldown = 6;
       const relief = Math.max(8, Math.round(28 * (this.twist?.modifiers?.breakScale ?? 1)));
       result = this.applyEffects(
-        { stress: -relief, suspicion: 3, reputation: 1 },
+        { stress: -relief },
         "You drink something that tastes like ambition and burnt hazelnut. Your pulse resumes.",
         "good",
       );
@@ -751,7 +723,7 @@ export class GameState {
       this.breakCooldown = 5;
       const relief = Math.max(6, Math.round(18 * (this.twist?.modifiers?.breakScale ?? 1)));
       result = this.applyEffects(
-        { stress: -relief, suspicion: 1 },
+        { stress: -relief },
         "You refill your water bottle and stare at the wall for four luxurious seconds.",
         "good",
       );
@@ -876,7 +848,7 @@ export class GameState {
       const reply = templates[Math.floor(this.rng() * templates.length)];
       const bonus = this.twist?.id === "ai_rollout" ? 1 : 0;
       result = this.applyEffects(
-        { suspicion: -(4 + bonus), stress: -2, flags: { aiAlibi: true } },
+        { stress: -(2 + bonus), flags: { aiAlibi: true } },
         reply,
         "good",
       );
@@ -888,13 +860,13 @@ export class GameState {
           ? "Jessica is nearby."
           : "Nobody official is in sight.";
       const text = `${next ? `Next risk: ${next.title}.` : "No more scheduled complications."} ${watcher}`;
-      result = this.applyEffects({ stress: -2, suspicion: -1 }, text, "good");
+      result = this.applyEffects({ stress: -2 }, text, "good");
     } else if (actionId === "status") {
       const strong = this.automationDone || this.productivity >= 32;
       result = this.applyEffects(
         strong
-          ? { reputation: 6, suspicion: -2, stress: -2, flags: { aiStatusSent: true } }
-          : { reputation: -5, suspicion: 7, stress: 4, flags: { aiStatusSent: true } },
+          ? { productivity: 4, stress: -2, flags: { aiStatusSent: true } }
+          : { stress: 4, flags: { aiStatusSent: true } },
         strong
           ? "NORTHSTAR AI reports \"measurable outcomes.\" Michael sends a thumbs-up."
           : "NORTHSTAR AI reports \"aligning priorities.\" Michael asks what you actually delivered.",
@@ -908,7 +880,7 @@ export class GameState {
         ? `Excuse ready for "${next.title}": "I was validating the cross-team handoff."`
         : "Excuse ready for the next uncomfortable question: \"I was validating the cross-team handoff.\"";
       result = this.applyEffects(
-        { stress: -2, suspicion: 1, flags: { aiExcusePrepared: true } },
+        { stress: -2, flags: { aiExcusePrepared: true } },
         `${excuse} Your next bluff gets +12% chance.`,
         "good",
       );
@@ -916,8 +888,8 @@ export class GameState {
       const strong = this.automationDone || this.productivity >= 24;
       result = this.applyEffects(
         strong
-          ? { reputation: 4, productivity: 4, suspicion: -1, stress: -1 }
-          : { reputation: -1, productivity: 4, suspicion: 2, stress: 2 },
+          ? { productivity: 5, stress: -1 }
+          : { productivity: 3, stress: 2 },
         strong
           ? "Subject: Weekly Momentum (Receipts Attached). NORTHSTAR AI writes four confident paragraphs. Michael replies 'nice.'"
           : "Subject: Strategic Alignment Update. NORTHSTAR AI uses the word 'momentum' nine times. Michael asks for an attachment.",
@@ -986,14 +958,14 @@ export class GameState {
     } else if (/(roast|joke|funny|insult|mock)/.test(lower)) {
       const roast = this.productivity < 20
         ? "You have generated more excuses than deliverables. Impressive ratio."
-        : this.suspicion > 55
+        : this.successfulDeceptions > 0
           ? "Your poker face has a tell, and the tell is that you keep saying 'totally.'"
           : "You are doing suspiciously well. Statistically, something embarrassing is due.";
       reply = `${roast} Confidence: 94%. Accuracy: flexible.`;
       effects = { stress: -2 };
       tone = "good";
     } else if (/(summary|summar|stats|how am i|status report|progress)/.test(lower)) {
-      reply = `Productivity ${Math.round(this.productivity)}, Reputation ${Math.round(this.reputation)}, Suspicion ${Math.round(this.suspicion)}, Stress ${Math.round(this.stress)}. ${this.automationDone ? "Core report delivered." : this.automationFailed ? "Core report overdue." : "Core report still due by 2:00."} Side jobs done: ${doneTasks.length}/${SIDE_TASK_IDS.length}.`;
+      reply = `Productivity ${Math.round(this.productivity)}, Stress ${Math.round(this.stress)}. ${this.automationDone ? "Core report delivered." : this.automationFailed ? "Core report overdue." : "Core report still due by 2:00."} Side jobs done: ${doneTasks.length}/${SIDE_TASK_IDS.length}.`;
     } else if (/(excuse|alibi|lie|cover|late|water cooler|watercooler|blame)/.test(lower)) {
       const alibi = this.hasActiveLie("python")
         ? "I was validating the Python migration in a controlled environment. The environment is this cubicle."
@@ -1001,23 +973,23 @@ export class GameState {
           ? "The report is at 87% validation. The last 13% is stakeholder alignment."
           : "I was checking the floor for process friction. It is very friction-rich."
       reply = `${alibi} Deliver it slowly, then say "ownership" once and leave.`;
-      effects = { suspicion: -2, stress: -1, flags: { aiAlibi: true } };
+      effects = { stress: -1, flags: { aiAlibi: true } };
       tone = "good";
     } else if (/(spin|chart|metric|number|presentation|slide)/.test(lower)) {
       reply = "Try: 'We are not behind; we are stress-testing the timeline.' Pair it with a confident rectangle. Never show the y-axis.";
       effects = { stress: -2 };
       tone = "good";
-    } else if (/(task|job|fiddle|cabinet|snoop|filing|projector)/.test(lower)) {
+    } else if (/(task|job|fiddle|cabinet|snoop|filing|projector|plant|water|printer|cooler)/.test(lower)) {
       reply = `${remainingTasks.length ? `Open jobs: ${remainingTasks.map((id) => TASKS[id].short).join(", ")}.` : "All floor jobs are settled."} ${this.sideTasks.caper === "available" ? "Michael's cabinet is the fun one. Do it when he is away from his office." : ""}`;
     } else if (/(email|update|manager|send|report)/.test(lower)) {
       reply = this.automationDone
         ? "Draft: 'Weekly report automation is live, monitored, and yielding measurable outcomes.' Attach one real screenshot and nobody will read the rest."
         : "Draft: 'The weekly pipeline is in final validation.' Use only if you can finish the script before 2:00; otherwise it becomes evidence.";
-      effects = { stress: -1, suspicion: 1 };
+      effects = { stress: -1 };
     } else if (/(what should|plan|next|advice|help|fake)/.test(lower)) {
       const advice = [];
       if (!this.automationDone && !this.automationFailed) advice.push("Automate the report before 2:00");
-      if (this.stress >= 60) advice.push("grab a break or inspect the plant");
+      if (this.stress >= 60) advice.push("grab a break or water the office plants");
       if (remainingTasks.length) advice.push(`try ${TASKS[remainingTasks[0]].short}`);
       else advice.push("stay busy at your workstation until 5:00");
       reply = `Plan: ${advice.join(", then ")}. ${this._aiWatcherSummary()}`;
@@ -1041,7 +1013,16 @@ export class GameState {
   }
 
   getSideTaskDifficulty(taskId) {
-    const base = { projector: 0.22, filing: 0.32, snoop: 0.46, caper: 0.44, spin: 0.34 }[taskId] ?? 0.35;
+    const base = {
+      projector: 0.22,
+      filing: 0.3,
+      snoop: 0.44,
+      caper: 0.42,
+      spin: 0.32,
+      watering: 0.2,
+      printer: 0.26,
+      cooler: 0.28,
+    }[taskId] ?? 0.35;
     let difficulty = base + (this.stress / 100) * 0.52;
     if (taskId === "filing" && this.twist?.id === "audit_week") difficulty -= 0.08;
     if (taskId === "snoop") {
@@ -1081,19 +1062,19 @@ export class GameState {
       const bonus = this.twist?.id === "demo_day" ? 5 : 0;
       if (tier === "clear") {
         result = this.applyEffects(
-          { productivity: 22, reputation: 5 + bonus, suspicion: -2, stress: 5 },
+          { productivity: 20 + bonus, stress: 4 },
           "Cables click. The projector wakes up and immediately asks for a password.",
           "good",
         );
       } else if (tier === "partial") {
         result = this.applyEffects(
-          { productivity: 12, reputation: 1, suspicion: 2, stress: 8 },
+          { productivity: 12 + Math.round(bonus / 2), stress: 7 },
           "The projector works, provided nobody touches the table.",
           "neutral",
         );
       } else {
         result = this.applyEffects(
-          { productivity: 3, suspicion: 5, stress: 9 },
+          { productivity: 2, stress: 9 },
           "The projector displays your browser history to the entire room.",
           "bad",
         );
@@ -1102,19 +1083,19 @@ export class GameState {
       const bonus = this.twist?.id === "audit_week" ? 5 : 0;
       if (tier === "clear") {
         result = this.applyEffects(
-          { productivity: 15, suspicion: -(9 + bonus), reputation: 2, stress: 2 },
+          { productivity: 15 + bonus, stress: 2 },
           "Every document lands in the right pile. One is just a lunch menu.",
           "good",
         );
       } else if (tier === "partial") {
         result = this.applyEffects(
-          { productivity: 8, suspicion: -(3 + bonus), stress: 5 },
+          { productivity: 8 + Math.round(bonus / 2), stress: 5 },
           "Mostly sorted. The folder now has opinions.",
           "neutral",
         );
       } else {
         result = this.applyEffects(
-          { productivity: 2, suspicion: 7, reputation: -2, stress: 6 },
+          { productivity: 1, stress: 7 },
           "You file an NDA under \"Office Snacks.\" Jessica's eye twitches.",
           "bad",
         );
@@ -1124,31 +1105,33 @@ export class GameState {
       const next = this.getNextEventPreview();
       const intelText = next ? ` Next risk: ${next.title}.` : " His calendar is suspiciously empty after 4:00.";
       const prank = OFFICE_PRANKS[Math.floor(this.rng() * OFFICE_PRANKS.length)];
-      this.lastPrank = prank;
       if (caught) {
         result = this.applyEffects(
-          { suspicion: Math.round(24 * risk), reputation: -9, stress: 10, exposure: 1 },
-          `Michael returns for his charger as you ${prank}. \"That cabinet is alphabetized for a reason.\"`,
+          { productivity: -4, stress: Math.round(12 * risk), flags: { caught: true } },
+          `Michael returns for his charger before you can ${prank}. \"That cabinet is alphabetized for a reason.\"`,
           "bad",
         );
       } else if (tier === "clear") {
         this.flags.managerIntel = true;
         this.flags.fiddledCabinet = true;
+        this.lastPrank = prank;
         result = this.applyEffects(
-          { productivity: 5, reputation: 3, suspicion: -4, stress: -3 },
+          { productivity: 8, stress: -2 },
           `You ${prank}. A printout of his real deadlines falls out of the folder.${intelText}`,
           "good",
         );
       } else if (tier === "partial") {
         this.flags.fiddledCabinet = true;
+        this.flags.managerIntel = true;
+        this.lastPrank = prank;
         result = this.applyEffects(
-          { stress: 4, suspicion: 5 },
+          { productivity: 3, stress: 3 },
           `You only manage to ${prank} before the drawer jams.${intelText}`,
           "neutral",
         );
       } else {
         result = this.applyEffects(
-          { suspicion: Math.round(10 * risk), reputation: -3, stress: 8 },
+          { stress: Math.round(8 * risk) },
           "The drawer lock snaps shut. You retreat with a paper cut and a new respect for filing.",
           "bad",
         );
@@ -1156,20 +1139,83 @@ export class GameState {
     } else if (taskId === "spin") {
       if (tier === "clear") {
         result = this.applyEffects(
-          { productivity: 8, reputation: 5, suspicion: -3, stress: -3, flags: { spunMetrics: true } },
+          { productivity: 10, stress: -3, flags: { spunMetrics: true } },
           "Four terrible numbers become four 'accelerating opportunities.' The flip chart has never looked so employed.",
           "good",
         );
       } else if (tier === "partial") {
         result = this.applyEffects(
-          { productivity: 4, reputation: 1, suspicion: 2, stress: 3 },
+          { productivity: 5, stress: 2 },
           "Most of the metrics survive contact with management. One graph is now labeled 'upward-ish.'",
           "neutral",
         );
       } else {
         result = this.applyEffects(
-          { reputation: -3, suspicion: 6, stress: 6 },
+          { productivity: -2, stress: 5 },
           "You call a 38% drop 'engagement room.' Michael asks who let you near a marker.",
+          "bad",
+        );
+      }
+    } else if (taskId === "watering") {
+      if (tier === "clear") {
+        this.flags.wateredPlants = true;
+        result = this.applyEffects(
+          { productivity: 14, stress: -8 },
+          "Every plant gets exactly the water it needs. The Monstera looks ready to recommend you for a transfer.",
+          "good",
+        );
+      } else if (tier === "partial") {
+        result = this.applyEffects(
+          { productivity: 5, stress: -4 },
+          "Most of the plants are hydrated. The manager's palm remains unimpressed.",
+          "neutral",
+        );
+      } else {
+        result = this.applyEffects(
+          { productivity: 1, stress: 5 },
+          "The watering can runs dry before you finish. Six leaves turn toward HR.",
+          "bad",
+        );
+      }
+    } else if (taskId === "printer") {
+      if (tier === "clear") {
+        this.flags.printerUnjammed = true;
+        result = this.applyEffects(
+          { productivity: 12, stress: -2 },
+          "The printer stops screaming. IT pod morale reaches a historic high.",
+          "good",
+        );
+      } else if (tier === "partial") {
+        result = this.applyEffects(
+          { productivity: 6, stress: 2 },
+          "The printer works if you feed it one page at a time and compliment its tray.",
+          "neutral",
+        );
+      } else {
+        result = this.applyEffects(
+          { productivity: 1, stress: 7 },
+          "The printer prints forty copies of its own error report. Nobody claims them.",
+          "bad",
+        );
+      }
+    } else if (taskId === "cooler") {
+      if (tier === "clear") {
+        this.flags.coolerRefilled = true;
+        result = this.applyEffects(
+          { productivity: 6, stress: -10 },
+          "The cooler gurgles back to life. The floor's collective mood improves by one full email.",
+          "good",
+        );
+      } else if (tier === "partial") {
+        result = this.applyEffects(
+          { productivity: 2, stress: -4 },
+          "There is enough water for one enthusiastic sip per person.",
+          "neutral",
+        );
+      } else {
+        result = this.applyEffects(
+          { stress: 3 },
+          "The cooler sputters, coughs, and produces one warm cup of nothing.",
           "bad",
         );
       }
@@ -1179,27 +1225,27 @@ export class GameState {
       const intelText = next ? ` Next risk: ${next.title}.` : " His calendar is suspiciously empty after 4:00.";
       if (caught) {
         result = this.applyEffects(
-          { suspicion: Math.round(20 * risk), reputation: -8, stress: 8, exposure: 1 },
+          { productivity: -4, stress: Math.round(10 * risk), flags: { caught: true } },
           "Michael opens the door as your hand leaves his mouse. \"Care to explain?\"",
           "bad",
         );
       } else if (tier === "clear") {
         this.flags.managerIntel = true;
         result = this.applyEffects(
-          { productivity: 6, reputation: 1, suspicion: 3, stress: 3 },
+          { productivity: 6, stress: 3 },
           `You copy his calendar.${intelText}`,
           "good",
         );
       } else if (tier === "partial") {
         this.flags.managerIntel = true;
         result = this.applyEffects(
-          { suspicion: 8, stress: 7 },
+          { productivity: 2, stress: 6 },
           `You only catch half the calendar.${intelText}`,
           "neutral",
         );
       } else {
         result = this.applyEffects(
-          { suspicion: Math.round(9 * risk), reputation: -3, stress: 10 },
+          { stress: Math.round(8 * risk) },
           "The drawer squeaks. You retreat with no intel and too much pulse.",
           "bad",
         );
@@ -1235,7 +1281,7 @@ export class GameState {
     }
     this.flags.plantStashUsed = true;
     const result = this.applyEffects(
-      { stress: -10, suspicion: -1 },
+      { stress: -10 },
       "Under the pot: a granola bar and a spare charging cable. The fern asks for a raise.",
       "good",
     );
@@ -1266,8 +1312,8 @@ export class GameState {
       : `Two interns whisper about layoffs by the printer. You add one rumour you invented in the elevator. ${intel}`;
     const result = this.applyEffects(
       watched
-        ? { reputation: 2, suspicion: -2, stress: -2, flags: { rumorIntel: true } }
-        : { stress: -5, suspicion: 1, flags: { rumorIntel: true } },
+        ? { stress: -2, flags: { rumorIntel: true } }
+        : { stress: -5, flags: { rumorIntel: true } },
       text,
       watched ? "good" : "neutral",
     );
@@ -1291,7 +1337,6 @@ export class GameState {
     const hrAtBreak = inBreakZone && jessicaSees;
     const loitering = !atWorkstation && !inBreakZone && !isMoving && managerSees;
     const modifiers = this.twist?.modifiers ?? {};
-    const suspicionGain = modifiers.suspicionGain ?? 1;
     const idleScale = modifiers.idleScale ?? 1;
 
     this.lastContext = {
@@ -1324,21 +1369,21 @@ export class GameState {
         this.stress = clamp(this.stress + 0.9 * idleScale * step);
         if (this.idleSeconds >= 8) {
           const visible = managerSees || jessicaSees;
-          this.suspicion = clamp(this.suspicion + (visible ? 1.45 : 0.65) * idleScale * suspicionGain * step);
+          this.stress = clamp(this.stress + (visible ? 1.4 : 0.7) * idleScale * step);
+          this.productivity = clamp(this.productivity - (visible ? 0.35 : 0.2) * idleScale * step);
         }
       }
 
       if (watchedAtBreak) {
-        this.suspicion = clamp(this.suspicion + 2.4 * suspicionGain * step);
-        this.stress = clamp(this.stress + 0.5 * step);
+        this.stress = clamp(this.stress + 1.5 * step);
+        this.productivity = clamp(this.productivity - 0.12 * step);
       } else if (hrAtBreak) {
-        this.suspicion = clamp(this.suspicion + 1.2 * suspicionGain * step);
-        this.stress = clamp(this.stress + 0.22 * step);
+        this.stress = clamp(this.stress + 0.8 * step);
       } else if (loitering) {
-        this.suspicion = clamp(this.suspicion + 0.8 * suspicionGain * step);
-        this.stress = clamp(this.stress + 0.3 * step);
+        this.stress = clamp(this.stress + 0.6 * step);
+        this.productivity = clamp(this.productivity - 0.18 * step);
       } else if (managerSees && !atWorkstation) {
-        this.stress = clamp(this.stress + 0.1 * step);
+        this.stress = clamp(this.stress + 0.12 * step);
       }
 
       if (this.idleSeconds >= 4 && !this.flags.idleWarn4) {
@@ -1347,7 +1392,7 @@ export class GameState {
       }
       if (this.idleSeconds >= 8 && !this.flags.idleWarn8) {
         this.flags.idleWarn8 = true;
-        this.notice("danger", "Idling flagged", "Standing still now burns Stress and Suspicion. Start a task or move.", "bad");
+        this.notice("danger", "Idling flagged", "Standing still now burns Stress and drains Productivity. Start a task or move.", "bad");
       }
     }
 
@@ -1380,10 +1425,6 @@ export class GameState {
 
     if (this.stress >= 100) {
       this.finish("burnout");
-    } else if (this.suspicion >= 100) {
-      this.finish("exposed");
-    } else if (this.reputation <= 0) {
-      this.finish("exposed");
     } else if (this.clock >= SHIFT_END) {
       this.finish("finish");
     } else {
@@ -1393,77 +1434,90 @@ export class GameState {
   }
 
   _selectEnding(reason) {
-    if (reason === "exposed" || this.suspicion >= 100) return "exposed";
     if (reason === "burnout" || this.stress >= 100) return "burnout";
-    if (this.suspicion >= 80) return "exposed";
+    const sideDone = SIDE_TASK_IDS.filter((taskId) => this.sideTasks[taskId] === "done").length;
+    const sideFailed = SIDE_TASK_IDS.filter((taskId) => this.sideTasks[taskId] === "failed").length;
+    const allSideDone = sideDone === SIDE_TASK_IDS.length;
+    const presence =
+      this.sideTasks.spin === "done" ||
+      Boolean(this.flags.spunMetrics || this.flags.attendedMeeting || this.flags.standupStar);
+
+    if (this.flags.caught && (this.automationFailed || this.productivity < 65 || sideFailed >= 2)) {
+      return "caught_red_handed";
+    }
+    if (allSideDone && this.automationDone && this.productivity >= 60 && this.stress < SHIFT_GOAL.stress) {
+      return "office_legend";
+    }
     if (
-      this.productivity >= 70 &&
-      this.reputation >= 72 &&
-      this.suspicion < 48 &&
-      this.stress < 50 &&
-      this.successfulDeceptions <= 2
+      this.flags.wateredPlants &&
+      this.automationDone &&
+      this.productivity >= 40 &&
+      this.stress < SHIFT_GOAL.stress
+    ) {
+      return "green_thumb";
+    }
+    if (this.successfulDeceptions >= 2 || (this.flags.caught && this.successfulDeceptions >= 1)) {
+      return "professional_fraud";
+    }
+    if (
+      !this.flags.caught &&
+      this.automationDone &&
+      this.productivity >= 75 &&
+      this.stress < 45 &&
+      this.successfulDeceptions <= 1
     ) {
       return "employee_of_the_month";
     }
+    if (presence && this.productivity < 55 && !this.flags.caught) {
+      return "corporate_actor";
+    }
+    if (this.stress >= SHIFT_GOAL.stress) {
+      return "coffee_survivor";
+    }
     if (
-      this.productivity >= 52 &&
-      this.suspicion < 55 &&
-      this.stress < 65 &&
-      this.successfulDeceptions <= 1
+      !this.flags.caught &&
+      this.automationDone &&
+      this.productivity >= 55 &&
+      this.stress < SHIFT_GOAL.stress
     ) {
       return "quiet_achiever";
     }
-    if (this.reputation >= 66 && (this.successfulDeceptions >= 1 || this.productivity < 58)) {
-      return "corporate_actor";
-    }
-    if (this.successfulDeceptions >= 2 || this.exposureEvents >= 1 || this.suspicion >= 65) {
-      return "professional_fraud";
-    }
-    if (this.productivity >= 38) return "quiet_achiever";
-    return this.reputation >= 58 ? "corporate_actor" : "professional_fraud";
+    return "clock_out_hero";
   }
 
   finish(reason = "finish") {
     if (this.ended) return this.ending;
     const endingId = this._selectEnding(reason);
     const ending = ENDINGS[endingId];
-    const productivityPoints = Math.round(this.productivity * 3.5);
-    const reputationPoints = Math.round(this.reputation * 2.5);
-    const deceptionPoints = Math.min(150, this.successfulDeceptions * 50);
+    const productivityPoints = Math.round(this.productivity * 4.5);
     const directives = this.getDirectives();
     const directivesCompleted = directives.filter((directive) => directive.done).length;
     const directivesTotal = directives.length;
     const directivePoints = Math.min(150, directivesCompleted * 75);
     const composure = Math.max(0, 100 - Math.round(this.stress));
     const composurePoints = composure;
-
-    let exposureAmount = this.exposureEvents * 60;
-    if (this.suspicion >= 85) exposureAmount += 140;
-    else if (this.suspicion >= 65) exposureAmount += 70;
-    else if (this.suspicion >= 45) exposureAmount += 25;
-    if (endingId === "exposed") exposureAmount = Math.max(exposureAmount, 300);
-    exposureAmount = Math.min(300, exposureAmount);
-    const exposurePoints = -exposureAmount;
+    const sideTasksCompleted = SIDE_TASK_IDS.filter((id) => this.sideTasks[id] === "done").length;
+    const sideTaskPoints = Math.min(240, sideTasksCompleted * 30);
+    const deceptionPoints = Math.min(60, this.successfulDeceptions * 20);
 
     const rawTotal =
       productivityPoints +
-      reputationPoints +
-      deceptionPoints +
-      directivePoints +
       composurePoints +
-      exposurePoints;
-    const total = Math.max(0, rawTotal);
+      sideTaskPoints +
+      directivePoints +
+      deceptionPoints;
+    const total = Math.min(1000, Math.max(0, rawTotal));
     const goalMet =
       this.introComplete &&
       this.automationDone &&
-      this.suspicion < SHIFT_GOAL.suspicion &&
+      this.productivity >= SHIFT_GOAL.productivity &&
       this.stress < SHIFT_GOAL.stress;
     let grade = "D";
-    if (["exposed", "burnout"].includes(endingId)) grade = "F";
-    else if (total >= 880 && goalMet && directivesCompleted === directivesTotal) grade = "S";
+    if (["caught_red_handed", "burnout"].includes(endingId)) grade = "F";
+    else if (total >= 900 && goalMet && directivesCompleted === directivesTotal) grade = "S";
     else if (total >= 720 && goalMet) grade = "A";
-    else if (total >= 560) grade = "B";
-    else if (total >= 400) grade = "C";
+    else if (total >= 550) grade = "B";
+    else if (total >= 350) grade = "C";
 
     this.ended = true;
     this.ending = {
@@ -1480,46 +1534,46 @@ export class GameState {
       finalMinute: Math.min(this.clock, SHIFT_END),
       completedAt: new Date().toISOString(),
       breakdown: {
-        productivity: { label: "Productivity", detail: `${Math.round(this.productivity)} / 100 × 3.5`, points: productivityPoints },
-        reputation: { label: "Reputation", detail: `${Math.round(this.reputation)} / 100 × 2.5`, points: reputationPoints },
-        deception: {
-          label: "Successful deception",
-          detail: `${this.successfulDeceptions} success${this.successfulDeceptions === 1 ? "" : "es"} × 50 · cap 150`,
-          points: deceptionPoints,
-        },
-        directives: {
-          label: "Shift directives",
-          detail: `${directivesCompleted} / ${directivesTotal} complete × 75`,
-          points: directivePoints,
-        },
+        productivity: { label: "Productivity", detail: `${Math.round(this.productivity)} / 100 × 4.5`, points: productivityPoints },
         composure: {
           label: "Remaining composure",
           detail: `${composure} composure · ${Math.round(this.stress)} stress`,
           points: composurePoints,
         },
-        exposure: {
-          label: "Exposure penalties",
-          detail: `${this.exposureEvents} caught${this.exposureEvents === 1 ? "" : "s"} · suspicion ${Math.round(this.suspicion)}`,
-          points: exposurePoints,
+        sideJobs: {
+          label: "Floor side jobs",
+          detail: `${sideTasksCompleted} / ${SIDE_TASK_IDS.length} complete × 30 · cap 240`,
+          points: sideTaskPoints,
+        },
+        directives: {
+          label: "Shift directives",
+          detail: `${directivesCompleted} / ${directivesTotal} complete × 75 · cap 150`,
+          points: directivePoints,
+        },
+        deception: {
+          label: "Successful bluffs",
+          detail: `${this.successfulDeceptions} held × 20 · cap 60`,
+          points: deceptionPoints,
         },
       },
       stats: {
         productivity: Math.round(this.productivity),
-        reputation: Math.round(this.reputation),
-        suspicion: Math.round(this.suspicion),
         stress: Math.round(this.stress),
         composure,
         successfulDeceptions: this.successfulDeceptions,
-        exposureEvents: this.exposureEvents,
+        caught: Boolean(this.flags.caught),
+        plantsWatered: Boolean(this.flags.wateredPlants),
         activityCount: this.activityCount,
         idleSeconds: Math.round(this.idleSeconds),
         sideTasks: { ...this.sideTasks },
-        sideTasksCompleted: SIDE_TASK_IDS.filter((id) => this.sideTasks[id] === "done").length,
+        sideTasksCompleted,
         directivesCompleted,
         directivesTotal,
         directives: directives.map((directive) => ({ id: directive.id, title: directive.title, done: directive.done })),
         aiUses: this.aiUses,
         cabinetFiddled: Boolean(this.flags.fiddledCabinet),
+        printerUnjammed: Boolean(this.flags.printerUnjammed),
+        coolerRefilled: Boolean(this.flags.coolerRefilled),
         lastPrank: this.lastPrank,
         mode: this.mode,
         dailyKey: this.dailyKey,
@@ -1557,18 +1611,10 @@ export class GameState {
         urgent: true,
       };
     }
-    if (this.suspicion >= SHIFT_GOAL.suspicion) {
-      return {
-        title: "Lay low",
-        hint: "Avoid Michael and Jessica. Take a break, chat, or use NORTHSTAR AI.",
-        tag: "LAY LOW",
-        urgent: true,
-      };
-    }
     if (this.idleSeconds >= 4) {
       return {
         title: "Start an activity",
-        hint: "Idle raises Stress. Start a side job, chat, or use the workstation.",
+        hint: "Idle raises Stress and drains Productivity. Start a side job, chat, or use the workstation.",
         tag: "LOOK BUSY",
         urgent: this.idleSeconds >= 8,
       };
@@ -1584,7 +1630,7 @@ export class GameState {
     if (this.automationFailed) {
       return {
         title: "Survive until 5:00",
-        hint: "Deadline missed. Keep Stress and Suspicion low.",
+        hint: "Deadline missed. Keep Stress under 75 and earn Productivity with side jobs.",
         tag: "SURVIVE",
         urgent: true,
       };
@@ -1596,26 +1642,34 @@ export class GameState {
         tag: "STEP 5 / 5",
       };
     }
+    if (!goal.productivityMet) {
+      return {
+        title: "Build Productivity",
+        hint: `Reach ${SHIFT_GOAL.productivity} Productivity with side jobs or workstation AI. Keep Stress under ${SHIFT_GOAL.stress}.`,
+        tag: "STEP 5 / 5",
+      };
+    }
     return {
       title: "Survive until 5:00",
-      hint: `Keep Stress under ${SHIFT_GOAL.stress} and Suspicion under ${SHIFT_GOAL.suspicion}.`,
+      hint: `Keep Productivity at ${SHIFT_GOAL.productivity}+ and Stress under ${SHIFT_GOAL.stress}.`,
       tag: "STEP 5 / 5",
     };
   }
 
   getGoalProgress() {
-    const suspicion = Math.round(this.suspicion);
+    const productivity = Math.round(this.productivity);
     const stress = Math.round(this.stress);
     const automationState = this.getAutomationStatus().state;
     const automationMet = this.automationDone;
-    const suspicionMet = this.suspicion < SHIFT_GOAL.suspicion;
+    const productivityMet = this.productivity >= SHIFT_GOAL.productivity;
     const stressMet = this.stress < SHIFT_GOAL.stress;
     return {
       automationMet,
       automationState,
-      suspicionLimit: SHIFT_GOAL.suspicion,
-      suspicion,
-      suspicionMet,
+      productivityLimit: SHIFT_GOAL.productivity,
+      productivity,
+      productivityProgress: clamp(this.productivity, 0, 100),
+      productivityMet,
       stressLimit: SHIFT_GOAL.stress,
       stress,
       stressProgress: clamp(this.stress, 0, 100),
@@ -1623,7 +1677,7 @@ export class GameState {
       sideTasksDone: SIDE_TASK_IDS.filter((id) => this.sideTasks[id] === "done").length,
       sideTasksTotal: SIDE_TASK_IDS.length,
       directives: this.getDirectiveCounts(),
-      complete: this.introComplete && automationMet && suspicionMet && stressMet,
+      complete: this.introComplete && automationMet && productivityMet && stressMet,
     };
   }
 

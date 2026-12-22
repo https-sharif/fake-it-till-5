@@ -23,6 +23,7 @@ const PATHS = {
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-3-5.5 3 1-6.2L3 9.6l6.2-.9L12 3Z"/>',
   users: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.4-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M17 15c2.4.4 4 2 4 5"/>',
   terminal: '<path d="m4 6 5 5-5 5M11 17h8"/>',
+  leaf: '<path d="M20 4C11 4 5 8 5 15c0 2.5 1.5 5 4 5 7 0 11-6 11-16Z"/><path d="M4 20c3-5 7-8 12-11"/>',
 };
 
 export function icon(name, className = "") {

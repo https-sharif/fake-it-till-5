@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A 2D social stealth time-management game about surviving the workday.",
+  "description": "A 2D office time-management game about surviving the workday.",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",

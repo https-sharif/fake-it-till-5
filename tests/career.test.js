@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GameState } from "../src/game/GameState.js";
-import { ENDINGS } from "../src/game/content.js";
+import { ENDINGS, SIDE_TASK_IDS } from "../src/game/content.js";
 import {
   CAREER_KEY,
   formatDateKey,
@@ -34,7 +34,7 @@ function startedState(seed) {
 test("career runs persist totals, ending discovery, and achievements", () => {
   const storage = createMemoryStorage();
   const state = startedState(101);
-  state.sideTasks = { projector: "done", filing: "done", snoop: "done", caper: "done", spin: "done" };
+  state.sideTasks = Object.fromEntries(SIDE_TASK_IDS.map((id) => [id, "done"]));
   state.directiveIds = ["ai_whisperer", "cabinet_fiddler"];
   state.aiUses = 3;
   state.flags.fiddledCabinet = true;
@@ -48,7 +48,7 @@ test("career runs persist totals, ending discovery, and achievements", () => {
   assert.equal(record.career.bestScore, state.ending.total);
   assert.equal(record.career.bestGrade, state.ending.grade);
   assert.deepEqual(record.career.endingsSeen, [state.ending.id]);
-  assert.equal(record.career.totals.tasks, 5);
+  assert.equal(record.career.totals.tasks, 8);
   assert.equal(record.career.totals.directives, 2);
   assert.equal(record.career.totals.aiPrompts, 3);
   assert.equal(record.career.totals.cabinetCapers, 1);
@@ -60,7 +60,7 @@ test("career runs persist totals, ending discovery, and achievements", () => {
   const persisted = loadCareer(storage);
   assert.deepEqual(persisted, record.career);
   const achievements = getCareerAchievements(persisted);
-  assert.equal(achievements.find((achievement) => achievement.id === "task_runner").progressLabel, "5/10");
+  assert.equal(achievements.find((achievement) => achievement.id === "task_runner").progressLabel, "8/10");
   const discovery = getEndingDiscovery(persisted);
   assert.equal(discovery.length, Object.keys(ENDINGS).length);
   assert.equal(discovery.filter((ending) => ending.discovered).length, 1);
@@ -133,10 +133,10 @@ test("daily runs use a shared date seed and career storage recovers from corrupt
   assert.deepEqual(fallback.endingsSeen, []);
   assert.equal(formatDateKey(new Date(2026, 0, 5)), "2026-01-05");
 
-  assert.equal(saveCareer({ shifts: 2, endingsSeen: ["exposed", "exposed"], totals: { tasks: 4 } }, storage), true);
+  assert.equal(saveCareer({ shifts: 2, endingsSeen: ["caught_red_handed", "caught_red_handed"], totals: { tasks: 4 } }, storage), true);
   const normalized = loadCareer(storage);
   assert.equal(normalized.shifts, 2);
-  assert.deepEqual(normalized.endingsSeen, ["exposed"]);
+  assert.deepEqual(normalized.endingsSeen, ["caught_red_handed"]);
   assert.equal(normalized.totals.tasks, 4);
   assert.equal(normalized.totals.directives, 0);
 });

@@ -77,7 +77,7 @@ function reachesRadius(start, target, radius, step = 4) {
   return false;
 }
 
-test("content provides sixteen three-choice events, five side jobs, and six endings", () => {
+test("content provides sixteen three-choice events, nine tasks, eight side jobs, nine props, and ten endings", () => {
   assert.equal(Object.keys(EVENTS).length, 16);
   assert.equal(EVENT_DRAW_COUNT, 5);
   for (const [id, event] of Object.entries(EVENTS)) {
@@ -87,9 +87,11 @@ test("content provides sixteen three-choice events, five side jobs, and six endi
   }
   assert.equal(Object.keys(SHIFT_TWISTS).length, 8);
   assert.equal(Object.keys(SHIFT_DIRECTIVES).length, 6);
-  assert.equal(SIDE_TASK_IDS.length, 5);
+  assert.equal(Object.keys(TASKS).length, 9);
+  assert.equal(SIDE_TASK_IDS.length, 8);
   for (const id of SIDE_TASK_IDS) assert.equal(TASKS[id]?.side, true, id);
-  assert.equal(Object.keys(ENDINGS).length, 6);
+  assert.equal(Object.keys(PROP_META).length, 9);
+  assert.equal(Object.keys(ENDINGS).length, 10);
 });
 
 test("all referenced asset files exist", () => {

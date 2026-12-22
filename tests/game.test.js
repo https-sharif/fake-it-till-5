@@ -8,6 +8,7 @@ import {
   EVENTS,
   NPCS,
   OFFICE_PRANKS,
+  SIDE_TASK_IDS,
 } from "../src/game/content.js";
 import { loadLeaderboard, saveToLeaderboard, sanitizeInitials } from "../src/game/leaderboard.js";
 import { GameUI } from "../src/ui/GameUI.js";
@@ -37,17 +38,18 @@ test("the scripted opening creates a Python lie and assigns automation", () => {
   assert.match(first.text, /Python|comprehension/i);
   assert.equal(state.introStage, "alex");
   assert.equal(state.hasActiveLie("python"), true);
-  assert.equal(state.reputation, 66);
+  assert.equal(state.stress, 29);
 
   const second = state.chooseIntroAlex("send_it");
   assert.equal(state.introStage, "assignment");
   assert.equal(state.flags.alexAsked, true);
-  assert.ok(state.suspicion > 14);
+  assert.equal(state.stress, 33);
 
   const third = state.chooseIntroAssignment("accept");
   assert.equal(state.introComplete, true);
   assert.equal(state.automationAssigned, true);
   assert.equal(third.clockStarted, true);
+  assert.equal(state.stress, 40);
 });
 
 test("choice dialogues close after selecting an option", async () => {
@@ -130,39 +132,43 @@ test("automation delivery resolves the Python lie and earns deception score", ()
   assert.ok(result.changes.some((change) => change.key === "productivity"));
 });
 
-test("deception attempts count exactly one success or exposure", () => {
+test("deception attempts count exactly one success or caught flag", () => {
   const won = new GameState(20);
   won.startRun(20);
+  won.productivity = 20;
   won.rng = () => 0;
   const success = won.attemptDeception({
     label: "Test bluff",
     baseChance: 0.5,
-    success: { reputation: 2 },
-    failure: { suspicion: 10, exposure: 1 },
+    success: { productivity: 4 },
+    failure: { productivity: -4, flags: { caught: true } },
     successText: "It worked.",
     failureText: "It did not.",
   });
   assert.equal(success.won, true);
   assert.equal(won.successfulDeceptions, 1);
-  assert.equal(won.exposureEvents, 0);
+  assert.equal(won.flags.caught, undefined);
+  assert.equal(won.productivity, 24);
 
   const lost = new GameState(21);
   lost.startRun(21);
+  lost.productivity = 20;
   lost.rng = () => 0.999;
   const failure = lost.attemptDeception({
     label: "Test bluff",
     baseChance: 0.5,
-    success: { reputation: 2 },
-    failure: { suspicion: 10, exposure: 1 },
+    success: { productivity: 4 },
+    failure: { productivity: -4, flags: { caught: true } },
     successText: "It worked.",
     failureText: "It did not.",
   });
   assert.equal(failure.won, false);
   assert.equal(lost.successfulDeceptions, 0);
-  assert.equal(lost.exposureEvents, 1);
+  assert.equal(lost.flags.caught, true);
+  assert.equal(lost.productivity, 16);
 });
 
-test("missing the 2 PM deadline creates a consequence and exposure", () => {
+test("missing the 2 PM deadline creates a caught flag and blows the Python lie", () => {
   const state = new GameState(12);
   state.startRun(12);
   completeIntro(state);
@@ -171,7 +177,7 @@ test("missing the 2 PM deadline creates a consequence and exposure", () => {
   for (let i = 0; i < 15; i += 1) state.tick(0.1, { atWorkstation: true });
   assert.equal(state.automationFailed, true);
   assert.equal(state.automationDone, false);
-  assert.ok(state.exposureEvents >= 1);
+  assert.equal(state.flags.caught, true);
   assert.equal(state.getLie("python").status, "blown");
 });
 
@@ -196,7 +202,7 @@ test("automation minigame tiers decide whether the report is actually delivered"
   assert.equal(failed.tier, "failed");
   assert.equal(retry.automationDone, false);
   assert.equal(retry.automationFailed, false);
-  assert.equal(retry.exposureEvents, 1);
+  assert.equal(retry.flags.caught, true);
   assert.ok(retry.stress > stressBefore);
 
   const recovered = retry.resolveAutomation("no_code", 1);
@@ -236,23 +242,25 @@ test("stress rises from lies and deadlines, and breaks release it", () => {
   assert.ok(state.getAutomationDifficulty("stackoverflow") > calmDifficulty);
 });
 
-test("shift goal tracks automation, suspicion, and stress", () => {
+test("shift goal tracks automation, productivity, and stress", () => {
   const state = new GameState(16);
   state.startRun(16);
   completeIntro(state);
   let goal = state.getGoalProgress();
   assert.equal(goal.automationMet, false);
-  assert.equal(goal.suspicionMet, true);
+  assert.equal(goal.productivityMet, false);
+  assert.equal(goal.productivity, 0);
+  assert.equal(goal.productivityLimit, 60);
   assert.equal(goal.stressMet, true);
   assert.equal(goal.stressLimit, 75);
   assert.equal(goal.complete, false);
 
   state.automationDone = true;
-  state.suspicion = 79;
+  state.productivity = 60;
   state.stress = 74;
   goal = state.getGoalProgress();
   assert.equal(goal.automationMet, true);
-  assert.equal(goal.suspicionMet, true);
+  assert.equal(goal.productivityMet, true);
   assert.equal(goal.stressMet, true);
   assert.equal(goal.complete, true);
   assert.match(state.getObjective().title, /Survive until 5:00/);
@@ -264,12 +272,12 @@ test("shift goal tracks automation, suspicion, and stress", () => {
   assert.equal(state.getObjective().tag, "COOL DOWN");
 
   state.stress = 74;
-  state.suspicion = 80;
-  assert.equal(state.getGoalProgress().suspicionMet, false);
-  assert.match(state.getObjective().title, /Lay low/);
-  assert.equal(state.getObjective().tag, "LAY LOW");
+  state.productivity = 59;
+  assert.equal(state.getGoalProgress().productivityMet, false);
+  assert.match(state.getObjective().title, /Build Productivity/);
+  assert.equal(state.getObjective().tag, "STEP 5 / 5");
 
-  state.suspicion = 79;
+  state.productivity = 60;
   state.finish("finish");
   assert.equal(state.ending.goalMet, true);
 });
@@ -285,7 +293,7 @@ test("opening objective walks through three intro steps before the report", () =
   state.chooseIntroAssignment("accept");
   assert.deepEqual([state.getObjective().tag, state.getObjective().title], ["STEP 4 / 5", "Patch the report"]);
   state.automationDone = true;
-  state.suspicion = 20;
+  state.productivity = 60;
   state.stress = 20;
   assert.deepEqual([state.getObjective().tag, state.getObjective().title], ["STEP 5 / 5", "Survive until 5:00"]);
   state.idleSeconds = 10;
@@ -308,7 +316,7 @@ test("automation completed after the shift ends cannot change the result", () =>
   assert.equal(state.ending.total, totalBefore);
 });
 
-test("burnout, exposure, and perfect scoring are bounded correctly", () => {
+test("burnout and perfect scoring are bounded correctly", () => {
   const burnout = new GameState(1);
   burnout.startRun(1);
   completeIntro(burnout);
@@ -317,71 +325,122 @@ test("burnout, exposure, and perfect scoring are bounded correctly", () => {
   assert.equal(burnout.ended, true);
   assert.equal(burnout.ending.id, "burnout");
 
-  const exposed = new GameState(2);
-  exposed.startRun(2);
-  completeIntro(exposed);
-  exposed.suspicion = 99.9;
-  exposed.tick(0.1, { inBreakZone: true, managerSees: true });
-  assert.equal(exposed.ended, true);
-  assert.equal(exposed.ending.id, "exposed");
-  assert.ok(exposed.ending.breakdown.exposure.points >= -300);
-
   const perfect = new GameState(3);
   perfect.startRun(3);
   completeIntro(perfect);
   perfect.directiveIds = ["ai_whisperer", "cabinet_fiddler"];
   perfect.aiUses = 3;
-  perfect.sideTasks = { ...perfect.sideTasks, caper: "done" };
+  perfect.sideTasks = Object.fromEntries(SIDE_TASK_IDS.map((id) => [id, "done"]));
   Object.assign(perfect, {
     automationDone: true,
     productivity: 100,
-    reputation: 100,
-    suspicion: 0,
     stress: 0,
-    exposureEvents: 0,
     successfulDeceptions: 4,
   });
   perfect.finish("finish");
   assert.equal(perfect.ending.total, 1000);
   assert.equal(perfect.ending.grade, "S");
-  assert.equal(perfect.ending.breakdown.deception.points, 150);
-  assert.equal(perfect.ending.id, "corporate_actor");
+  assert.equal(perfect.ending.breakdown.deception.points, 60);
+  assert.equal(perfect.ending.id, "office_legend");
 });
 
-test("all six endings are defined and reachable through score state", () => {
+test("all ten endings are defined and reachable through score state", () => {
   assert.deepEqual(Object.keys(ENDINGS).sort(), [
     "burnout",
+    "caught_red_handed",
+    "clock_out_hero",
+    "coffee_survivor",
     "corporate_actor",
     "employee_of_the_month",
-    "exposed",
+    "green_thumb",
+    "office_legend",
     "professional_fraud",
     "quiet_achiever",
   ]);
-  const state = new GameState(4);
-  state.startRun(4);
-  completeIntro(state);
-  state.directiveIds = ["ai_whisperer", "cabinet_fiddler"];
-  state.aiUses = 3;
-  state.sideTasks = { ...state.sideTasks, caper: "done" };
-  Object.assign(state, {
-    automationDone: true,
-    productivity: 90,
-    reputation: 90,
-    suspicion: 20,
-    stress: 30,
-    successfulDeceptions: 1,
-  });
-  state.finish("finish");
-  assert.equal(state.ending.id, "employee_of_the_month");
-  assert.equal(state.ending.total, 810);
-  assert.equal(state.ending.grade, "A");
+
+  const makeState = (seed, overrides = {}) => {
+    const state = new GameState(seed);
+    state.startRun(seed);
+    completeIntro(state, { alex: "confess" });
+    state.twist = { id: "none", modifiers: {} };
+    Object.assign(state, overrides);
+    return state;
+  };
+
+  const cases = [
+    ["burnout", 41, (state) => {
+      state.stress = 100;
+      state.finish("finish");
+    }],
+    ["caught_red_handed", 42, (state) => {
+      state.flags.caught = true;
+      state.automationFailed = true;
+      state.productivity = 40;
+      state.finish("finish");
+    }],
+    ["office_legend", 43, (state) => {
+      state.sideTasks = Object.fromEntries(SIDE_TASK_IDS.map((id) => [id, "done"]));
+      state.automationDone = true;
+      state.productivity = 70;
+      state.stress = 20;
+      state.finish("finish");
+    }],
+    ["green_thumb", 44, (state) => {
+      state.sideTasks.watering = "done";
+      state.flags.wateredPlants = true;
+      state.automationDone = true;
+      state.productivity = 50;
+      state.stress = 20;
+      state.finish("finish");
+    }],
+    ["professional_fraud", 45, (state) => {
+      state.successfulDeceptions = 2;
+      state.automationDone = true;
+      state.productivity = 80;
+      state.stress = 20;
+      state.finish("finish");
+    }],
+    ["employee_of_the_month", 46, (state) => {
+      state.automationDone = true;
+      state.productivity = 80;
+      state.stress = 20;
+      state.finish("finish");
+    }],
+    ["corporate_actor", 47, (state) => {
+      state.sideTasks.spin = "done";
+      state.productivity = 40;
+      state.stress = 20;
+      state.finish("finish");
+    }],
+    ["coffee_survivor", 48, (state) => {
+      state.productivity = 40;
+      state.stress = 80;
+      state.finish("finish");
+    }],
+    ["quiet_achiever", 49, (state) => {
+      state.automationDone = true;
+      state.productivity = 60;
+      state.stress = 50;
+      state.finish("finish");
+    }],
+    ["clock_out_hero", 50, (state) => {
+      state.productivity = 30;
+      state.stress = 30;
+      state.finish("finish");
+    }],
+  ];
+
+  for (const [expectedId, seed, prepare] of cases) {
+    const state = makeState(seed);
+    prepare(state);
+    assert.equal(state.ending.id, expectedId, expectedId);
+  }
 });
 
-test("dialogue context stays internal for AI without a visible chat history", () => {
+test("dialogue context stays internal for AI", () => {
   const state = new GameState(30);
   state.startRun(30);
   completeIntro(state, { alex: "confess" });
-  assert.equal(state.chatHistory, undefined);
   assert.ok(Array.isArray(state.aiContext));
   assert.ok(state.aiContext.some((entry) => entry.source === "michael"));
   assert.ok(state.aiContext.some((entry) => entry.source === "alex"));
@@ -399,11 +458,11 @@ test("dialogue meter deltas stay whole numbers after passive fractional pressure
   completeIntro(state, { alex: "confess" });
   state.twist = { id: "none", modifiers: {} };
   state.stress = 57.483;
-  state.suspicion = 31.999;
+  state.productivity = 12.999;
 
-  const result = state.applyEffects({ stress: 4, suspicion: -3 }, "Clean numbers.");
+  const result = state.applyEffects({ stress: 4, productivity: -3 }, "Clean numbers.");
   const deltas = Object.fromEntries(result.changes.map((change) => [change.key, change.value]));
-  assert.deepEqual(deltas, { suspicion: -3, stress: 4 });
+  assert.deepEqual(deltas, { stress: 4, productivity: -3 });
   for (const change of result.changes) assert.equal(Number.isInteger(change.value), true);
 
   const ui = Object.create(GameUI.prototype);
@@ -412,7 +471,7 @@ test("dialogue meter deltas stay whole numbers after passive fractional pressure
   assert.doesNotMatch(html, /\.\d/);
 });
 
-test("cabinet caper pays intel when clear and exposes you when Michael watches", () => {
+test("cabinet caper pays intel when clear and catches you when Michael watches", () => {
   const clear = new GameState(33);
   clear.startRun(33);
   completeIntro(clear, { alex: "confess" });
@@ -435,9 +494,48 @@ test("cabinet caper pays intel when clear and exposes you when Michael watches",
   const caughtResult = caught.resolveSideTask("caper", 1);
   assert.equal(caught.sideTasks.caper, "failed");
   assert.equal(caught.flags.fiddledCabinet, undefined);
-  assert.equal(caught.exposureEvents, 1);
+  assert.equal(caught.flags.caught, true);
   assert.equal(caughtResult.speaker, "michael");
   assert.match(caughtResult.text, /alphabetized/i);
+});
+
+test("watering, printer, cooler, and snoop jobs update their props and meters", () => {
+  const state = new GameState(331);
+  state.startRun(331);
+  completeIntro(state, { alex: "confess" });
+  state.twist = { id: "none", modifiers: {} };
+  state.lastContext = { ...state.lastContext, managerSees: false, jessicaSees: false };
+  const startingStress = state.stress;
+
+  state.resolveSideTask("watering", 1);
+  assert.equal(state.sideTasks.watering, "done");
+  assert.equal(state.flags.wateredPlants, true);
+  assert.equal(state.productivity, 14);
+  assert.ok(state.stress < startingStress);
+
+  state.resolveSideTask("printer", 1);
+  assert.equal(state.sideTasks.printer, "done");
+  assert.equal(state.flags.printerUnjammed, true);
+  assert.equal(state.productivity, 26);
+
+  state.resolveSideTask("cooler", 1);
+  assert.equal(state.sideTasks.cooler, "done");
+  assert.equal(state.flags.coolerRefilled, true);
+  assert.equal(state.productivity, 32);
+
+  state.resolveSideTask("snoop", 1);
+  assert.equal(state.sideTasks.snoop, "done");
+  assert.equal(state.flags.managerIntel, true);
+  assert.equal(state.flags.caught, undefined);
+
+  const partial = new GameState(332);
+  partial.startRun(332);
+  completeIntro(partial, { alex: "confess" });
+  partial.twist = { id: "none", modifiers: {} };
+  partial.resolveSideTask("watering", 0.5);
+  assert.equal(partial.sideTasks.watering, "done");
+  assert.equal(partial.flags.wateredPlants, undefined);
+  assert.equal(partial.getDirectiveProgress("green_thumb"), 0);
 });
 
 test("plant stash and water-cooler rumours supply stress relief and intel", () => {
@@ -446,12 +544,10 @@ test("plant stash and water-cooler rumours supply stress relief and intel", () =
   completeIntro(state, { alex: "confess" });
   state.twist = { id: "none", modifiers: {} };
   state.stress = 60;
-  state.suspicion = 40;
 
   const stash = state.searchPlantStash();
   assert.equal(state.flags.plantStashUsed, true);
   assert.equal(state.stress, 50);
-  assert.equal(state.suspicion, 39);
   assert.match(stash.text, /granola bar/i);
 
   const emptyStash = state.searchPlantStash();
@@ -459,14 +555,10 @@ test("plant stash and water-cooler rumours supply stress relief and intel", () =
   assert.match(emptyStash.text, /given all it has/i);
 
   state.lastContext = { ...state.lastContext, managerSees: true, jessicaSees: false };
-  state.reputation = 50;
   state.stress = 50;
-  state.suspicion = 40;
   const watchedRumor = state.workRumor();
   assert.equal(state.flags.rumorIntel, true);
-  assert.equal(state.reputation, 52);
   assert.equal(state.stress, 48);
-  assert.equal(state.suspicion, 38);
   assert.equal(watchedRumor.speaker, "michael");
 
   const cooling = state.workRumor();
@@ -476,10 +568,8 @@ test("plant stash and water-cooler rumours supply stress relief and intel", () =
   state.rumorCooldown = 0;
   state.lastContext = { ...state.lastContext, managerSees: false, jessicaSees: false };
   state.stress = 50;
-  state.suspicion = 40;
   const unseenRumor = state.workRumor();
   assert.equal(state.stress, 45);
-  assert.equal(state.suspicion, 41);
   assert.match(unseenRumor.text, /Next risk:/);
 });
 
@@ -544,23 +634,22 @@ test("shift directives complete from AI use, social chats, and side jobs", () =>
   const socialState = new GameState(39);
   socialState.startRun(39);
   completeIntro(socialState, { alex: "confess" });
-  socialState.directiveIds = ["social_glue", "spin_doctor"];
-  socialState.suspicion = 20;
+  socialState.directiveIds = ["social_glue", "green_thumb"];
   socialState.stress = 30;
-  socialState.reputation = 60;
   for (const npcId of Object.keys(NPCS)) {
     while (socialState.getFreeTalkChoices(npcId).length) {
       const [choice] = socialState.getFreeTalkChoices(npcId);
       socialState.freeTalk(npcId, choice.id);
     }
   }
-  socialState.sideTasks.spin = "done";
+  socialState.sideTasks.watering = "done";
+  socialState.flags.wateredPlants = true;
   assert.equal(socialState.getDirectiveProgress("social_glue"), 4);
-  assert.equal(socialState.getDirectiveProgress("spin_doctor"), 1);
+  assert.equal(socialState.getDirectiveProgress("green_thumb"), 1);
   assert.equal(socialState.getDirectiveCounts().completed, 2);
 });
 
-test("keyboard interaction ignores typed letters and has no chat-history shortcut", () => {
+test("keyboard interaction ignores typed letters and has no conversation-browser shortcut", () => {
   const ui = Object.create(GameUI.prototype);
   ui.minigameOpen = false;
   ui.minigames = null;

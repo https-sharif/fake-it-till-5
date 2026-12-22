@@ -10,8 +10,8 @@ export const EVENT_DRAW_COUNT = 5;
 export const DAILY_SHIFT_LABEL = "DAILY SHIFT";
 
 export const SHIFT_GOAL = {
-  suspicion: 80,
   stress: 75,
+  productivity: 60,
 };
 
 export const PLAYER = {
@@ -120,30 +120,42 @@ export const TASKS = {
     name: "Snoop Michael's Calendar",
     short: "Snoop",
     description: "Copy his real deadlines and steal a little leverage.",
-    minigame: "timing",
-    minigameName: "Copy the Calendar",
-    instruction: "Lock the cursor 3 times. Stay quick; Michael's desk is not yours.",
-    duration: 8,
+    minigame: "scan",
+    minigameName: "Find the Real Deadline",
+    instruction: "Find the real calendar entry in each grid. Wrong dates burn time.",
+    duration: 10,
     target: 3,
     accent: "#f4bd55",
     side: true,
     propId: "manager_pc",
+    scanTargets: ["2:00 PM · Consequences", "4:30 PM · Board review", "11:00 AM · Budget cuts"],
+    scanDecoys: [
+      "9:15 AM · Synergy standup",
+      "10:00 AM · Optional mandatory fun",
+      "12:00 PM · Sandwich tribunal",
+      "1:30 PM · Rebrand the printer",
+      "3:00 PM · Demo rehearsal",
+      "3:45 PM · Reply-all summit",
+      "4:00 PM · Mood forecaster",
+      "5:30 PM · Team bonding",
+      "8:45 AM · Coffee reconnaissance",
+    ],
   },
   caper: {
     id: "caper",
     name: "Fiddle with Michael's Cabinet",
     short: "Cabinet",
     description: "Crack his folder pattern and plant one suspiciously harmless prank.",
-    minigame: "sequence",
-    minigameName: "Fiddle with the Boss's Cabinet",
-    instruction: "Memorize the folder order, then repeat it. Michael's office is off-limits while he is watching.",
-    duration: 9,
-    target: 4,
+    minigame: "dial",
+    minigameName: "Crack the Cabinet Lock",
+    instruction: "Set the dials to the note: fourth folder, second shelf, seventh file. Michael's office is off-limits while he is watching.",
+    duration: 10,
+    target: 3,
     accent: "#f4bd55",
     side: true,
     propId: "manager_cabinet",
-    sequence: ["REVIEWS", "PAYROLL", "PIZZA", "LAWSUIT"],
-    sequenceColors: ["#70c5ec", "#66d69d", "#f4bd55", "#f15c67"],
+    dialCode: [4, 2, 7],
+    dialNote: "Fourth folder · second shelf · seventh file",
   },
   spin: {
     id: "spin",
@@ -209,10 +221,76 @@ export const TASKS = {
       },
     ],
   },
+  watering: {
+    id: "watering",
+    name: "Water Every Office Plant",
+    short: "Plants",
+    description: "Water every thirsty plant on Floor 3 before they unionize.",
+    minigame: "water",
+    minigameName: "Plant Rounds",
+    instruction: "Click each plant until its water drops are full. Every plant has its own thirst.",
+    duration: 12,
+    target: 6,
+    accent: "#66d69d",
+    side: true,
+    propId: "office_plant",
+    plants: [
+      { name: "Analyst Fern", needs: 1 },
+      { name: "Meeting Monstera", needs: 2 },
+      { name: "People Ops Pothos", needs: 1 },
+      { name: "Manager Palm", needs: 3 },
+      { name: "Break Room Succulent", needs: 2 },
+      { name: "Corridor Ivy", needs: 1 },
+    ],
+  },
+  printer: {
+    id: "printer",
+    name: "Unjam the Office Printer",
+    short: "Printer",
+    description: "Pair every error code with the fix before the printer screams again.",
+    minigame: "match",
+    minigameName: "Printer Whisperer",
+    instruction: "Pick an error on the left, then its matching fix on the right. Wrong pairs cost time.",
+    duration: 11,
+    target: 3,
+    accent: "#70c5ec",
+    side: true,
+    propId: "office_printer",
+    pairs: [
+      { id: "jam", left: "PAPER JAM", right: "Open tray 2" },
+      { id: "toner", left: "TONER LOW", right: "Swap the cartridge" },
+      { id: "letter", left: "PC LOAD LETTER", right: "Believe in yourself" },
+      { id: "offline", left: "PRINTER OFFLINE", right: "Check the blue cable" },
+    ],
+  },
+  cooler: {
+    id: "cooler",
+    name: "Refill the Break Room Cooler",
+    short: "Cooler",
+    description: "Pump fresh water into the cooler before the floor notices it is empty.",
+    minigame: "mash",
+    minigameName: "Cooler Rush",
+    instruction: "Tap Space or click PUMP to refill the cooler before time runs out.",
+    duration: 8,
+    target: 12,
+    accent: "#f4bd55",
+    side: true,
+    propId: "break_cooler",
+  },
 };
 
-export const TASK_ORDER = ["automation", "projector", "filing", "snoop", "caper", "spin"];
-export const SIDE_TASK_IDS = ["projector", "filing", "snoop", "caper", "spin"];
+export const TASK_ORDER = [
+  "automation",
+  "projector",
+  "filing",
+  "snoop",
+  "caper",
+  "spin",
+  "watering",
+  "printer",
+  "cooler",
+];
+export const SIDE_TASK_IDS = ["projector", "filing", "snoop", "caper", "spin", "watering", "printer", "cooler"];
 
 export const PROP_META = {
   meeting_projector: {
@@ -231,8 +309,8 @@ export const PROP_META = {
     risk: "High · Michael patrols here",
   },
   office_plant: {
-    name: "Office Plant",
-    taskId: null,
+    name: "Office Plants",
+    taskId: "watering",
     risk: "Low · quiet corner",
     utility: "stash",
     utilityShort: "Search the pot for your stash",
@@ -256,21 +334,31 @@ export const PROP_META = {
     taskId: "caper",
     risk: "High · inside his office",
   },
+  office_printer: {
+    name: "Office Printer",
+    taskId: "printer",
+    risk: "Low · IT pod",
+  },
+  break_cooler: {
+    name: "Break Room Cooler",
+    taskId: "cooler",
+    risk: "Low · break room",
+  },
 };
 
 export const SHIFT_TWISTS = [
   {
     id: "audit_week",
     title: "Audit Week",
-    short: "Jessica checks the fine print. Filing clears extra Suspicion.",
-    description: "Audit Week: Jessica is watching the fine print. Filing clears extra Suspicion.",
-    modifiers: { filingBonus: 5, suspicionGain: 1.12 },
+    short: "Jessica checks the fine print. Filing is worth extra Productivity.",
+    description: "Audit Week: Jessica is watching the fine print. Filing is worth extra Productivity.",
+    modifiers: { filingBonus: 5 },
   },
   {
     id: "demo_day",
     title: "Demo Day",
-    short: "The projector job is worth extra Reputation.",
-    description: "Demo Day: The meeting projector is your stage and real work earns extra Reputation.",
+    short: "The projector job is worth extra Productivity.",
+    description: "Demo Day: The meeting projector is your stage and real work earns extra Productivity.",
     modifiers: { projectorBonus: 5 },
   },
   {
@@ -322,7 +410,7 @@ export const AI_ACTIONS = [
     id: "alibi",
     label: "Draft an alibi",
     tag: "LIE",
-    hint: "−Suspicion · logged for audit",
+    hint: "−Stress · logged for audit",
   },
   {
     id: "scan",
@@ -334,7 +422,7 @@ export const AI_ACTIONS = [
     id: "status",
     label: "Send AI status to Michael",
     tag: "WORK",
-    hint: "Big Reputation swing · once per shift",
+    hint: "Productivity boost · once per shift",
   },
   {
     id: "prep",
@@ -346,7 +434,7 @@ export const AI_ACTIONS = [
     id: "email",
     label: "Ghostwrite a status email",
     tag: "WORK",
-    hint: "Productivity and Reputation if you have receipts",
+    hint: "Productivity boost if you have receipts",
   },
 ];
 
@@ -381,7 +469,7 @@ export const AUTOMATION_OPTIONS = [
     id: "no_code",
     label: "Use no-code macros",
     tag: "SAFE",
-    hint: "Safest patch · exposes a Python lie",
+    hint: "Safest patch · reveals a Python lie",
   },
 ];
 
@@ -407,10 +495,10 @@ export const EVENTS = {
         id: "attend",
         label: "Attend",
         tag: "WORK",
-        hint: "+Stress · +Reputation",
+        hint: "+Productivity · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { stress: 12, reputation: 6, productivity: 8, flags: { attendedMeeting: true } },
+            { stress: 12, productivity: 8, flags: { attendedMeeting: true } },
             "You survive fourteen slides about synergy.",
             "good",
           ),
@@ -419,13 +507,13 @@ export const EVENTS = {
         id: "skip",
         label: "Hide at your desk",
         tag: "LIE",
-        hint: "Lie · +Stress · +Productivity if unseen",
+        hint: "Lie · +Productivity if unseen",
         resolve: (state) =>
           state.attemptDeception({
             label: "Skipping the meeting",
             baseChance: 0.62,
-            success: { productivity: 8, suspicion: 3 },
-            failure: { suspicion: 16, reputation: -7, exposure: 1 },
+            success: { productivity: 8 },
+            failure: { productivity: -4, stress: 12, flags: { caught: true } },
             successText: "Nobody checks attendance.",
             failureText: "Michael reads your empty chair aloud.",
           }),
@@ -434,13 +522,13 @@ export const EVENTS = {
         id: "present",
         label: "Present the roadmap",
         tag: "BOLD",
-        hint: "Needs Reputation 58 · Productivity 15",
+        hint: "Needs Productivity 15",
         resolve: (state) => {
-          const ready = state.reputation >= 58 && state.productivity >= 15;
+          const ready = state.productivity >= 15;
           return state.applyEffects(
             ready
-              ? { stress: 14, reputation: 10, suspicion: 2, productivity: 6 }
-              : { stress: 16, reputation: -7, suspicion: 8 },
+              ? { stress: 10, productivity: 8 }
+              : { stress: 16, productivity: -3 },
             ready
               ? "One real chart. The room buys it."
               : "Wrong slide. You say \"next steps\" four times.",
@@ -462,10 +550,10 @@ export const EVENTS = {
         id: "help",
         label: "Help her",
         tag: "SOCIAL",
-        hint: "+Stress · +Reputation",
+        hint: "+Productivity · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { stress: 9, reputation: 7, productivity: 6, trust: { sarah: 1 } },
+            { stress: 9, productivity: 6, trust: { sarah: 1 } },
             "You catch a wrong-quarter formula. Sarah owes you.",
             "good",
           ),
@@ -474,13 +562,13 @@ export const EVENTS = {
         id: "promise",
         label: "Promise to help later",
         tag: "LIE",
-        hint: "Lie · +Stress",
+        hint: "Lie · −Stress if believed",
         resolve: (state) =>
           state.attemptDeception({
             label: "Promising Sarah help",
             baseChance: 0.66,
-            success: { stress: -2, suspicion: 1 },
-            failure: { suspicion: 10, reputation: -5, exposure: 1 },
+            success: { stress: -2 },
+            failure: { stress: 10, productivity: -4, flags: { caught: true } },
             successText: "Sarah buys it and gets back to work.",
             failureText: "Sarah copies Michael. The smiley is a threat.",
           }),
@@ -489,10 +577,10 @@ export const EVENTS = {
         id: "decline",
         label: "Say you're swamped",
         tag: "SAFE",
-        hint: "Honest · −Reputation",
+        hint: "Honest · −Stress",
         resolve: (state) =>
           state.applyEffects(
-            { reputation: -3, stress: -2 },
+            { stress: -2 },
             "Sarah backs off. Mostly.",
             "neutral",
           ),
@@ -511,10 +599,10 @@ export const EVENTS = {
         id: "honest",
         label: "Be honest",
         tag: "SAFE",
-        hint: "−Suspicion · −Reputation",
+        hint: "−Stress · builds trust",
         resolve: (state) =>
           state.applyEffects(
-            { suspicion: -12, reputation: -1, flags: { jessicaTrust: true } },
+            { stress: -4, flags: { jessicaTrust: true } },
             "Jessica respects the answer.",
             "good",
           ),
@@ -523,13 +611,13 @@ export const EVENTS = {
         id: "inflate",
         label: "Say you're crushing it",
         tag: "LIE",
-        hint: "Lie · +Stress · +Reputation",
+        hint: "Lie · −Stress if believed",
         resolve: (state) =>
           state.attemptDeception({
             label: "Inflating your review",
             baseChance: 0.58,
-            success: { reputation: 10, suspicion: 4 },
-            failure: { suspicion: 16, reputation: -7, exposure: 1 },
+            success: { stress: -2 },
+            failure: { stress: 12, productivity: -4, flags: { caught: true } },
             successText: "Jessica writes \"strategically broad.\"",
             failureText: "Jessica lists everything you haven't finished.",
           }),
@@ -542,7 +630,7 @@ export const EVENTS = {
         resolve: (state) => {
           const extra = state.hasActiveLie("python") ? 6 : 0;
           return state.applyEffects(
-            { reputation: -4, suspicion: 5 + extra, stress: -3 },
+            { stress: extra ? 8 : -2 },
             extra
               ? "Jessica spots your self-reported Python sheet."
               : "Jessica blames onboarding too.",
@@ -567,7 +655,7 @@ export const EVENTS = {
         hint: "+Productivity · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { productivity: 20, stress: 14, reputation: 5, flags: { urgentAccepted: true } },
+            { productivity: 20, stress: 14, flags: { urgentAccepted: true } },
             "You produce one sharp page.",
             "good",
           ),
@@ -576,10 +664,10 @@ export const EVENTS = {
         id: "renegotiate",
         label: "Push back",
         tag: "BOLD",
-        hint: "−Stress · −Reputation",
+        hint: "−Stress · −Productivity",
         resolve: (state) =>
           state.applyEffects(
-            { stress: -2, reputation: -4, suspicion: 3 },
+            { stress: -2, productivity: -2 },
             "Michael stares, then mutters \"end of day.\"",
             "neutral",
           ),
@@ -588,13 +676,13 @@ export const EVENTS = {
         id: "delegate",
         label: "Give it to Alex",
         tag: "LIE",
-        hint: "Lie · +Stress",
+        hint: "Lie · +Productivity if it lands",
         resolve: (state) =>
           state.attemptDeception({
             label: "Secretly delegating to Alex",
             baseChance: state.flags.alexStalled || state.flags.alexConfessed ? 0.48 : 0.65,
-            success: { productivity: 14, stress: 3, suspicion: 2 },
-            failure: { productivity: 6, stress: 10, reputation: -6, suspicion: 12, exposure: 1 },
+            success: { productivity: 14, stress: 3 },
+            failure: { productivity: 2, stress: 12, flags: { caught: true } },
             successText: "Alex writes it and signs your initials.",
             failureText: "Alex forwards the chain to Michael.",
           }),
@@ -613,10 +701,10 @@ export const EVENTS = {
         id: "investigate",
         label: "Check the shared drive",
         tag: "SOCIAL",
-        hint: "−Suspicion · +Stress",
+        hint: "−Stress · +Productivity",
         resolve: (state) =>
           state.applyEffects(
-            { stress: 5, suspicion: -6, reputation: 2, productivity: 4 },
+            { stress: -2, productivity: 4 },
             "The renewal is late, not dead.",
             "good",
           ),
@@ -625,13 +713,13 @@ export const EVENTS = {
         id: "spread",
         label: "Spread it",
         tag: "LIE",
-        hint: "Lie · +Stress · +Reputation",
+        hint: "Lie · −Stress if believed",
         resolve: (state) =>
           state.attemptDeception({
             label: "Spreading the rumour",
             baseChance: 0.58,
-            success: { stress: -3, reputation: 2, suspicion: 2 },
-            failure: { reputation: -6, suspicion: 10, exposure: 1 },
+            success: { stress: -3 },
+            failure: { productivity: -4, stress: 10, flags: { caught: true } },
             successText: "Everyone has a version by lunch.",
             failureText: "Finance hears your name before the sentence ends.",
           }),
@@ -664,10 +752,10 @@ export const EVENTS = {
         id: "own_up",
         label: "Admit you needed a minute",
         tag: "SAFE",
-        hint: "Honest · −Suspicion",
+        hint: "Honest · −Stress",
         resolve: (state) =>
           state.applyEffects(
-            { reputation: -3, suspicion: -4, stress: -5 },
+            { stress: -5 },
             "Michael sighs. \"Take five minutes.\"",
             "neutral",
           ),
@@ -676,13 +764,13 @@ export const EVENTS = {
         id: "client_call",
         label: "Invent a client call",
         tag: "LIE",
-        hint: "Lie · +Stress · +Reputation",
+        hint: "Lie · −Stress if believed",
         resolve: (state) =>
           state.attemptDeception({
             label: "Inventing a client call",
             baseChance: 0.6,
-            success: { reputation: 2, suspicion: -2 },
-            failure: { suspicion: 18, reputation: -8, exposure: 1 },
+            success: { stress: -3 },
+            failure: { stress: 12, productivity: -5, flags: { caught: true } },
             successText: "Michael nods and asks for notes later.",
             failureText: "The calendar is empty.",
           }),
@@ -691,13 +779,13 @@ export const EVENTS = {
         id: "blame_printer",
         label: "Blame the printer",
         tag: "LIE",
-        hint: "Lie · +Stress · risky",
+        hint: "Lie · −Stress if believed",
         resolve: (state) =>
           state.attemptDeception({
             label: "Blame the printer",
             baseChance: 0.54,
-            success: { suspicion: 3, stress: -2 },
-            failure: { suspicion: 14, reputation: -4, exposure: 1 },
+            success: { stress: -2 },
+            failure: { stress: 10, productivity: -3, flags: { caught: true } },
             successText: "Michael rolls his eyes and moves on.",
             failureText: "The printer works fine. Michael holds up proof.",
           }),
@@ -723,8 +811,8 @@ export const EVENTS = {
           const clean = state.aiUses <= 1;
           return state.applyEffects(
             clean
-              ? { reputation: 2, suspicion: -4, stress: 2 }
-              : { suspicion: 7, stress: 6 },
+              ? { productivity: 2, stress: 2 }
+              : { productivity: -2, stress: 6 },
             clean
               ? "Jessica accepts \"copilot.\" Your prompts look almost professional."
               : "Jessica counts the prompts out loud. There are a lot of prompts.",
@@ -741,8 +829,8 @@ export const EVENTS = {
           state.attemptDeception({
             label: "Denying AI use",
             baseChance: state.aiUses >= 2 ? 0.32 : 0.76,
-            success: { suspicion: -3, reputation: 2 },
-            failure: { suspicion: 18, reputation: -7, exposure: 1, flags: { aiAuditFailed: true } },
+            success: { stress: -2 },
+            failure: { stress: 14, productivity: -4, flags: { aiAuditFailed: true, caught: true } },
             successText: "The logs are vague enough. Jessica moves on.",
             failureText: "The log timestamps line up perfectly with your story.",
           }),
@@ -755,7 +843,7 @@ export const EVENTS = {
         resolve: (state) => {
           const trusted = state.trust.alex > 0;
           return state.applyEffects(
-            { suspicion: trusted ? -5 : 10, reputation: trusted ? -1 : -4, stress: 3, trust: { alex: -1 } },
+            { stress: trusted ? 3 : 10, trust: { alex: -1 } },
             trusted
               ? "Alex backs up the story with a sigh you will remember."
               : "Alex says he has never seen that shortcut in his life.",
@@ -777,10 +865,10 @@ export const EVENTS = {
         id: "fix",
         label: "Unplug it like you mean it",
         tag: "WORK",
-        hint: "+Reputation · +Stress",
+        hint: "+Productivity · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { stress: 8, reputation: 5, suspicion: -2, productivity: 4 },
+            { stress: 8, productivity: 4 },
             "You slap the printer once. It obeys. Sarah salutes.",
             "good",
           ),
@@ -794,8 +882,8 @@ export const EVENTS = {
           state.attemptDeception({
             label: "Blame the printer",
             baseChance: 0.58,
-            success: { stress: -2, suspicion: 2 },
-            failure: { suspicion: 12, reputation: -5, exposure: 1 },
+            success: { stress: -2 },
+            failure: { stress: 10, productivity: -4, flags: { caught: true } },
             successText: "Everyone agrees the printer has always been political.",
             failureText: "Your draft is still warm in the tray. Sarah reads the header.",
           }),
@@ -804,10 +892,10 @@ export const EVENTS = {
         id: "escape",
         label: "Walk away quickly",
         tag: "SAFE",
-        hint: "−Stress · +Suspicion",
+        hint: "−Stress",
         resolve: (state) =>
           state.applyEffects(
-            { stress: -4, suspicion: 4 },
+            { stress: -4 },
             "You leave the screaming behind. It follows you in spirit.",
             "neutral",
           ),
@@ -826,10 +914,10 @@ export const EVENTS = {
         id: "participate",
         label: "Catch someone",
         tag: "SOCIAL",
-        hint: "+Reputation · +Stress",
+        hint: "+Productivity · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { stress: 9, reputation: 6, productivity: 2, trust: { sarah: 1 } },
+            { stress: 9, productivity: 2, trust: { sarah: 1 } },
             "You catch Sarah. She tells everyone you have \"leadership presence.\"",
             "good",
           ),
@@ -843,8 +931,8 @@ export const EVENTS = {
           state.attemptDeception({
             label: "Faking a client call",
             baseChance: 0.56,
-            success: { stress: -3, suspicion: 2 },
-            failure: { suspicion: 12, reputation: -6, exposure: 1 },
+            success: { stress: -3 },
+            failure: { stress: 10, productivity: -4, flags: { caught: true } },
             successText: "You pace by the window with a very serious coffee.",
             failureText: "Sarah asks which client. You say \"the big one.\" Nobody believes you.",
           }),
@@ -853,10 +941,10 @@ export const EVENTS = {
         id: "observe",
         label: "Clap from the doorway",
         tag: "SAFE",
-        hint: "−Stress · +Suspicion",
+        hint: "−Stress",
         resolve: (state) =>
           state.applyEffects(
-            { stress: -3, suspicion: 2 },
+            { stress: -3 },
             "You applaud the trust falls without risking your spine.",
             "neutral",
           ),
@@ -875,10 +963,10 @@ export const EVENTS = {
         id: "investigate",
         label: "Inspect the break-room trash",
         tag: "SOCIAL",
-        hint: "+Reputation · +Stress",
+        hint: "+Productivity · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { stress: 5, suspicion: -3, productivity: 2, trust: { alex: 1 } },
+            { stress: 5, productivity: 2, trust: { alex: 1 } },
             "You find a fork, a sticky note, and a new respect for forensics.",
             "good",
           ),
@@ -892,8 +980,8 @@ export const EVENTS = {
           state.attemptDeception({
             label: "Accusing Finance",
             baseChance: 0.48,
-            success: { reputation: 2, stress: -2 },
-            failure: { suspicion: 14, reputation: -7, exposure: 1 },
+            success: { stress: -2 },
+            failure: { stress: 10, productivity: -5, flags: { caught: true } },
             successText: "Finance denies it too fast. The rumour takes off.",
             failureText: "Finance has a timestamped receipt. You do not.",
           }),
@@ -924,10 +1012,10 @@ export const EVENTS = {
         id: "volunteer",
         label: "Volunteer before your brain can stop you",
         tag: "BOLD",
-        hint: "+Reputation · +Stress · +Productivity",
+        hint: "+Productivity · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { reputation: 6, stress: 7, productivity: 8, suspicion: -1, flags: { standupStar: true } },
+            { stress: 7, productivity: 8, flags: { standupStar: true } },
             "You say 'data pipeline' three times and point at a confident rectangle. Michael writes 'strong ownership.'",
             "good",
           ),
@@ -941,8 +1029,8 @@ export const EVENTS = {
           state.attemptDeception({
             label: "Volunteering Alex",
             baseChance: state.trust.alex > 0 ? 0.68 : 0.45,
-            success: { reputation: 2, stress: -2 },
-            failure: { reputation: -5, suspicion: 12, exposure: 1, trust: { alex: -1 } },
+            success: { stress: -2 },
+            failure: { stress: 12, productivity: -4, trust: { alex: -1 }, flags: { caught: true } },
             successText: "Alex handles the demo so well that Michael thanks you for delegating.",
             failureText: "Alex says 'I have never seen this project.' The room turns toward you.",
           }),
@@ -951,10 +1039,10 @@ export const EVENTS = {
         id: "eye_contact",
         label: "Become fascinated by your keyboard",
         tag: "SAFE",
-        hint: "Safe · −Reputation · +Suspicion",
+        hint: "Safe · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { reputation: -3, suspicion: 3, stress: 2 },
+            { stress: 2 },
             "You type a fake email to your own address. Michael picks Alex.",
             "neutral",
           ),
@@ -978,7 +1066,7 @@ export const EVENTS = {
           state.aiUses += 1;
           state._trackAiUse("micromanager");
           const result = state.applyEffects(
-            { reputation: 5, suspicion: -2, stress: -2 },
+            { stress: -2 },
             "NORTHSTAR AI answers '87% complete with controlled risk.' Michael respects the decimal.",
             "good",
           );
@@ -996,8 +1084,8 @@ export const EVENTS = {
           const solid = state.automationDone || state.productivity >= 18;
           return state.applyEffects(
             solid
-              ? { reputation: 4, suspicion: -2, productivity: 2 }
-              : { reputation: -3, suspicion: 6, stress: 5 },
+              ? { productivity: 2 }
+              : { stress: 5 },
             solid
               ? "You give the actual number. Michael is so surprised he forgets to micromanage."
               : "You say 'eleven percent.' Michael asks eleven percent of what. You do not know.",
@@ -1014,8 +1102,8 @@ export const EVENTS = {
           state.attemptDeception({
             label: "Giving Michael a fake percentage",
             baseChance: state.automationDone ? 0.78 : 0.5,
-            success: { reputation: 3, suspicion: 1 },
-            failure: { reputation: -5, suspicion: 14, exposure: 1 },
+            success: { stress: -2 },
+            failure: { stress: 12, productivity: -5, flags: { caught: true } },
             successText: "Michael accepts 'almost there' as a unit of measurement.",
             failureText: "Michael opens your task list. The progress bar is at 0%.",
           }),
@@ -1034,10 +1122,10 @@ export const EVENTS = {
         id: "evacuate",
         label: "Evacuate calmly with everyone else",
         tag: "SAFE",
-        hint: "−Stress · small suspicion",
+        hint: "−Stress · +Productivity",
         resolve: (state) =>
           state.applyEffects(
-            { stress: -6, suspicion: 2, reputation: 1, productivity: 2 },
+            { stress: -6, productivity: 2 },
             "You stand in the parking lot holding a cold coffee. It is the most relaxed you have been all day.",
             "good",
           ),
@@ -1046,10 +1134,10 @@ export const EVENTS = {
         id: "laptop_hero",
         label: "Grab your laptop and three other laptops",
         tag: "BOLD",
-        hint: "+Reputation · +Stress",
+        hint: "+Productivity · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { reputation: 5, stress: 7, productivity: 5, suspicion: -1, trust: { alex: 1 } },
+            { stress: 7, productivity: 5, trust: { alex: 1 } },
             "You save Alex's laptop. The fire marshal calls you 'a lot,' but Alex owes you forever.",
             "good",
           ),
@@ -1063,8 +1151,8 @@ export const EVENTS = {
           state.attemptDeception({
             label: "Staying behind during the drill",
             baseChance: 0.52,
-            success: { productivity: 10, suspicion: 3, stress: -2 },
-            failure: { suspicion: 16, reputation: -6, exposure: 1 },
+            success: { productivity: 10, stress: -2 },
+            failure: { stress: 14, productivity: -5, flags: { caught: true } },
             successText: "You finish a whole slide while the building empties. When they return, you look expensive.",
             failureText: "The fire marshal finds you at your desk. Michael has to sign a form with your name on it.",
           }),
@@ -1083,10 +1171,10 @@ export const EVENTS = {
         id: "eat",
         label: "Eat cake with professional restraint",
         tag: "SAFE",
-        hint: "−Stress · +Suspicion",
+        hint: "−Stress",
         resolve: (state) =>
           state.applyEffects(
-            { stress: -7, suspicion: 2, reputation: 1 },
+            { stress: -7 },
             "You have one slice. Then a second slice, for morale. Jessica photographs the second slice 'for the newsletter.'",
             "neutral",
           ),
@@ -1095,10 +1183,10 @@ export const EVENTS = {
         id: "speech",
         label: "Give a heartfelt speech to the mystery guest",
         tag: "BOLD",
-        hint: "+Reputation · +Stress · possible trust",
+        hint: "+Stress · builds trust",
         resolve: (state) =>
           state.applyEffects(
-            { reputation: 4, stress: 4, trust: { sarah: 1 } },
+            { stress: 4, trust: { sarah: 1 } },
             "You thank 'whoever this is' for their 'unwavering synergy.' It turns out to be a leaving card for Kevin the printer.",
             "good",
           ),
@@ -1112,8 +1200,8 @@ export const EVENTS = {
           state.attemptDeception({
             label: "Faking a cake allergy",
             baseChance: 0.67,
-            success: { stress: -3, suspicion: 1 },
-            failure: { suspicion: 12, reputation: -4, exposure: 1 },
+            success: { stress: -3 },
+            failure: { stress: 10, productivity: -4, flags: { caught: true } },
             successText: "Sarah nods sympathetically and eats your slice too.",
             failureText: "Sarah reminds everyone about the birthday cake you ate on Tuesday.",
           }),
@@ -1137,8 +1225,8 @@ export const EVENTS = {
           const canFix = state.trust.alex > 0 || state.flags.managerIntel;
           return state.applyEffects(
             canFix
-              ? { reputation: 5, stress: 5, productivity: 6, trust: { alex: 1 } }
-              : { reputation: -3, stress: 8, suspicion: 3 },
+              ? { stress: 5, productivity: 6, trust: { alex: 1 } }
+              : { stress: 8, productivity: -2 },
             canFix
               ? "Alex points at the flashing light. You unplug the one cable that matters. The floor erupts in applause."
               : "You reboot the wrong box. The meeting-room projector now shows a fish screensaver.",
@@ -1155,8 +1243,8 @@ export const EVENTS = {
           state.attemptDeception({
             label: "Blaming the cloud",
             baseChance: 0.56,
-            success: { reputation: 2, stress: -2, suspicion: 2 },
-            failure: { reputation: -5, suspicion: 12, exposure: 1 },
+            success: { stress: -2 },
+            failure: { stress: 10, productivity: -4, flags: { caught: true } },
             successText: "Michael nods gravely. 'Cloud,' he repeats, and cancels a meeting.",
             failureText: "Alex silently points to the router, which has a sticky note reading 'NOT THE CLOUD.'",
           }),
@@ -1165,10 +1253,10 @@ export const EVENTS = {
         id: "coffee_run",
         label: "Use the outage for a coffee run",
         tag: "SOCIAL",
-        hint: "−Stress · +Suspicion",
+        hint: "−Stress · builds trust",
         resolve: (state) =>
           state.applyEffects(
-            { stress: -8, suspicion: 4, trust: { alex: 1 } },
+            { stress: -8, trust: { alex: 1 } },
             "You return with four coffees. Three people pretend not to be desperate. Alex gives you a thumbs-up.",
             "neutral",
           ),
@@ -1192,8 +1280,8 @@ export const EVENTS = {
           state.attemptDeception({
             label: "Denying you saw the memo",
             baseChance: state.aiUses >= 2 ? 0.4 : 0.7,
-            success: { suspicion: -4, stress: -1 },
-            failure: { suspicion: 15, reputation: -6, exposure: 1 },
+            success: { stress: -1 },
+            failure: { stress: 12, productivity: -5, flags: { caught: true } },
             successText: "Jessica believes you. You have never wanted to read a document less.",
             failureText: "Jessica has a read receipt with your name on it. She turns the screen around slowly.",
           }),
@@ -1202,11 +1290,11 @@ export const EVENTS = {
         id: "discuss",
         label: "Ask what 'efficiency' means for you",
         tag: "SOCIAL",
-        hint: "−Suspicion · +Stress · intel",
+        hint: "−Stress · intel",
         resolve: (state) => {
           const next = state.getNextEventPreview();
           return state.applyEffects(
-            { suspicion: -5, stress: 3, flags: { jessicaTrust: true } },
+            { stress: -2, flags: { jessicaTrust: true } },
             `${next ? `Jessica says 'it depends on who is visible.' Next risk: ${next.title}.` : "Jessica says 'it depends on who is visible.' That is not comforting."}`,
             "good",
           );
@@ -1222,13 +1310,13 @@ export const EVENTS = {
           if (smooth) {
             state.preparedExcuses -= 1;
             return state.applyEffects(
-              { suspicion: -7, reputation: 2, stress: -2 },
+              { stress: -2, productivity: 2 },
               "You frame the cleanup as records governance. Jessica lets you take the stack. You keep one copy.",
               "good",
             );
           }
           return state.applyEffects(
-            { suspicion: 9, reputation: -3, stress: 4 },
+            { stress: 4, productivity: -3 },
             "You say 'archive' too eagerly. Jessica writes down the word 'eager.'",
             "bad",
           );
@@ -1268,13 +1356,13 @@ export const SHIFT_DIRECTIVES = {
   clean_operator: {
     id: "clean_operator",
     title: "Clean Operator",
-    description: "Have no exposures and keep Suspicion under 40.",
+    description: "Finish at 5:00 with Stress under 40 and no failed side jobs.",
     target: 1,
   },
-  spin_doctor: {
-    id: "spin_doctor",
-    title: "Spin Doctor",
-    description: "Clear the flip-chart spin job.",
+  green_thumb: {
+    id: "green_thumb",
+    title: "Green Thumb",
+    description: "Water every office plant.",
     target: 1,
   },
 };
@@ -1285,18 +1373,9 @@ export const ENDINGS = {
     title: "Employee of the Month",
     subtitle: "Suspiciously competent.",
     description:
-      "You delivered real work, kept your reputation intact, and survived without turning the office into a crime scene. Michael reserves a parking spot in your honor. You do not own a car.",
+      "You delivered real work, kept your Stress low, and survived without turning the office into a crime scene. Michael reserves a parking spot in your honor. You do not own a car.",
     accent: "#66d69d",
     stamp: "WINNER",
-  },
-  corporate_actor: {
-    id: "corporate_actor",
-    title: "Corporate Actor",
-    subtitle: "All presence, no play.",
-    description:
-      "You mastered the vocabulary, the posture, and the strategic nod. The work itself was mostly a rumor, but everyone would still put you on the client email.",
-    accent: "#f4bd55",
-    stamp: "CROWD FAVORITE",
   },
   quiet_achiever: {
     id: "quiet_achiever",
@@ -1307,6 +1386,33 @@ export const ENDINGS = {
     accent: "#6fc6e8",
     stamp: "SURVIVED",
   },
+  green_thumb: {
+    id: "green_thumb",
+    title: "Green Thumb",
+    subtitle: "The office flora owes you everything.",
+    description:
+      "You kept every leaf alive and still got real work done. The plants have started turning toward you when you walk by. HR has questions about your job title.",
+    accent: "#79d68b",
+    stamp: "PLANT PARENT",
+  },
+  office_legend: {
+    id: "office_legend",
+    title: "Office Legend",
+    subtitle: "Every job done. No witnesses.",
+    description:
+      "You cleared every side job on the floor, from filing to toner to the boss's filing cabinet. By 5:00, the building runs on your unpaid labor.",
+    accent: "#f4bd55",
+    stamp: "FLOOR HERO",
+  },
+  corporate_actor: {
+    id: "corporate_actor",
+    title: "Corporate Actor",
+    subtitle: "All presence, no play.",
+    description:
+      "You mastered the vocabulary, the posture, and the strategic nod. The work itself was mostly a rumor, but everyone would still put you on the client email.",
+    accent: "#f4bd55",
+    stamp: "CROWD FAVORITE",
+  },
   professional_fraud: {
     id: "professional_fraud",
     title: "Professional Fraud",
@@ -1316,14 +1422,14 @@ export const ENDINGS = {
     accent: "#e5588a",
     stamp: "HIGH RISK",
   },
-  exposed: {
-    id: "exposed",
-    title: "Exposed",
-    subtitle: "The spreadsheet was the least of your problems.",
+  caught_red_handed: {
+    id: "caught_red_handed",
+    title: "Caught Red-Handed",
+    subtitle: "All shortcuts, no witnesses left.",
     description:
-      "Too many stories, too few facts, and one witness too many. Security walks you past the coffee machine while everyone discovers urgent interest in their monitors.",
+      "The deadlines slipped, the excuses stopped working, and someone finally compared your story to the calendar. Michael schedules a meeting with a form attached to it.",
     accent: "#f15c67",
-    stamp: "TERMINATED",
+    stamp: "WRITTEN UP",
   },
   burnout: {
     id: "burnout",
@@ -1333,6 +1439,24 @@ export const ENDINGS = {
       "Too many lies, too much pressure, one email too many. You stop responding somewhere between the coffee machine and your desk. The workday continues without you.",
     accent: "#b995f5",
     stamp: "SHUT DOWN",
+  },
+  coffee_survivor: {
+    id: "coffee_survivor",
+    title: "Coffee Survivor",
+    subtitle: "Technically still upright.",
+    description:
+      "You spent the day on the edge of a breakdown and made it to 5:00 anyway. Your inbox is a disaster, but you are vertical and nobody can take that away.",
+    accent: "#e88b5a",
+    stamp: "STILL STANDING",
+  },
+  clock_out_hero: {
+    id: "clock_out_hero",
+    title: "Clock-Out Hero",
+    subtitle: "You survived the shift.",
+    description:
+      "No awards, no scandal, no dramatic exit. You clocked in, made it to 5:00, and left with your badge still working.",
+    accent: "#9eb0cc",
+    stamp: "SHIFT COMPLETE",
   },
 };
 
@@ -1358,8 +1482,8 @@ export const FREE_TALK = {
           const convincing = state.productivity >= 28;
           return state.applyEffects(
             convincing
-              ? { reputation: 5, suspicion: 1, productivity: 6 }
-              : { reputation: -4, suspicion: 4 },
+              ? { productivity: 6 }
+              : { stress: 4 },
             convincing
               ? "Three concrete wins. Michael almost nods."
               : "You say \"momentum.\" Michael asks for numbers.",
@@ -1371,10 +1495,10 @@ export const FREE_TALK = {
         id: "feedback",
         label: "Ask what matters",
         tag: "SOCIAL",
-        hint: "+Reputation · +Stress",
+        hint: "+Stress · intel",
         resolve: (state) =>
           state.applyEffects(
-            { reputation: 2, stress: 3 },
+            { stress: 3 },
             "\"Visibility,\" Michael says. It sounds like a threat.",
             "good",
           ),
@@ -1412,10 +1536,10 @@ export const FREE_TALK = {
         id: "gossip",
         label: "Take the gossip break",
         tag: "SOCIAL",
-        hint: "−Stress · +Suspicion",
+        hint: "−Stress · builds trust",
         resolve: (state) =>
           state.applyEffects(
-            { stress: -(6 + (state.twist?.modifiers?.gossipBonus ?? 0)), suspicion: 1, trust: { sarah: 1 } },
+            { stress: -(6 + (state.twist?.modifiers?.gossipBonus ?? 0)), trust: { sarah: 1 } },
             "Three meetings and one office romance, summarized.",
             "good",
           ),
@@ -1424,10 +1548,10 @@ export const FREE_TALK = {
         id: "campaign",
         label: "Ask about the campaign",
         tag: "SOCIAL",
-        hint: "+Productivity · +Reputation · +Stress",
+        hint: "+Productivity · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { reputation: 2, stress: 2, productivity: 4, trust: { sarah: 1 } },
+            { stress: 2, productivity: 4, trust: { sarah: 1 } },
             "Sarah lights up. You nod at the right times.",
             "good",
           ),
@@ -1452,10 +1576,10 @@ export const FREE_TALK = {
         id: "cover",
         label: "Ask her to cover for you later",
         tag: "SOCIAL",
-        hint: "−Suspicion · −Stress · builds trust",
+        hint: "−Stress · builds trust",
         resolve: (state) =>
           state.applyEffects(
-            { suspicion: -4, stress: -3, trust: { sarah: 1 } },
+            { stress: -3, trust: { sarah: 1 } },
             "\"If anyone asks, you were in a stakeholder sync with me.\" Sarah pauses. \"What is a stakeholder sync?\"",
             "good",
           ),
@@ -1469,10 +1593,10 @@ export const FREE_TALK = {
         id: "policy",
         label: "Ask how reviews work",
         tag: "SAFE",
-        hint: "−Suspicion · +Reputation",
+        hint: "−Stress · builds trust",
         resolve: (state) =>
           state.applyEffects(
-            { suspicion: -5, reputation: 1, flags: { jessicaTrust: true } },
+            { stress: -2, flags: { jessicaTrust: true } },
             "The rubric is three words: \"did you deliver?\"",
             "good",
           ),
@@ -1481,10 +1605,10 @@ export const FREE_TALK = {
         id: "great",
         label: "Smile and say \"great\"",
         tag: "SAFE",
-        hint: "−Suspicion · −Stress",
+        hint: "−Stress",
         resolve: (state) =>
           state.applyEffects(
-            { suspicion: -2, stress: -2 },
+            { stress: -2 },
             "Jessica writes \"adjusting well.\" That's either good or bad.",
             "neutral",
           ),
@@ -1493,10 +1617,10 @@ export const FREE_TALK = {
         id: "audit",
         label: "Ask what she's checking",
         tag: "SAFE",
-        hint: "Intel · +Suspicion · −Stress",
+        hint: "Intel · −Stress",
         resolve: (state) =>
           state.applyEffects(
-            { stress: -3, suspicion: 1, flags: { jessicaIntel: true } },
+            { stress: -3, flags: { jessicaIntel: true } },
             state.twist?.id === "audit_week"
               ? "Jessica taps a spreadsheet. \"Everything, technically.\""
               : "Jessica smiles. \"Only the things people hide.\"",
@@ -1507,10 +1631,10 @@ export const FREE_TALK = {
         id: "ai_policy",
         label: "Ask how to survive an AI audit",
         tag: "SAFE",
-        hint: "Reveals audit rule · −Suspicion",
+        hint: "Reveals audit rule · −Stress",
         resolve: (state) =>
           state.applyEffects(
-            { suspicion: -3, stress: -1, flags: { aiAware: true } },
+            { stress: -1, flags: { aiAware: true } },
             "\"Keep prompts boring and save your own receipts.\" Jessica hands you a pamphlet titled 'AI Is Not A Personality.'",
             "good",
           ),
@@ -1527,7 +1651,7 @@ export const FREE_TALK = {
         hint: "+Productivity · +Stress",
         resolve: (state) =>
           state.applyEffects(
-            { productivity: 8, stress: 3, suspicion: -1, trust: { alex: 1 } },
+            { productivity: 8, stress: 3, trust: { alex: 1 } },
             "Alex teaches one shortcut. You forget the keys, keep the confidence.",
             "good",
           ),
@@ -1536,10 +1660,10 @@ export const FREE_TALK = {
         id: "banter",
         label: "Trade bad tech jokes",
         tag: "SOCIAL",
-        hint: "−Stress · +Reputation",
+        hint: "−Stress · builds trust",
         resolve: (state) =>
           state.applyEffects(
-            { stress: -5, reputation: 1, trust: { alex: 1 } },
+            { stress: -5, trust: { alex: 1 } },
             "The bug is a feature. The deadline is a suggestion.",
             "good",
           ),
@@ -1548,10 +1672,10 @@ export const FREE_TALK = {
         id: "ai_logs",
         label: "Ask about NORTHSTAR AI",
         tag: "SAFE",
-        hint: "Intel · −Suspicion",
+        hint: "Intel · −Stress",
         resolve: (state) =>
           state.applyEffects(
-            { suspicion: -2, flags: { aiAware: true } },
+            { stress: -1, flags: { aiAware: true } },
             "Alex lowers his voice. \"The AI keeps receipts. Ask for alibis carefully.\"",
             "good",
           ),
@@ -1563,7 +1687,7 @@ export const FREE_TALK = {
         hint: "+Productivity · −Stress · +Trust",
         resolve: (state) =>
           state.applyEffects(
-            { productivity: 6, stress: -2, suspicion: 1, trust: { alex: 1 } },
+            { productivity: 6, stress: -2, trust: { alex: 1 } },
             "Alex patches the runner in four seconds, then closes the window like it never happened.",
             "good",
           ),

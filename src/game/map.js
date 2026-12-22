@@ -11,9 +11,11 @@ export const PROP_INTERACTIONS = [
   { id: "flip_chart", label: "Spin metrics at the flip chart", x: 92, y: 268, radius: 54 },
   { id: "hr_filing", label: "Sort People Ops files", x: 584, y: 176, radius: 56 },
   { id: "corridor_cooler", label: "Work the water-cooler rumour mill", x: 438, y: 332, radius: 58 },
-  { id: "office_plant", label: "Check the office plant stash", x: 86, y: 452, radius: 52 },
+  { id: "office_plant", label: "Water the office plants", x: 86, y: 452, radius: 52 },
   { id: "manager_pc", label: "Snoop at Michael's PC", x: 900, y: 226, radius: 56 },
   { id: "manager_cabinet", label: "Fiddle with Michael's cabinet", x: 1100, y: 225, radius: 58 },
+  { id: "office_printer", label: "Unjam the office printer", x: 724, y: 584, radius: 54 },
+  { id: "break_cooler", label: "Refill the break room cooler", x: 1082, y: 636, radius: 44 },
 ];
 
 export const PROP_TEXTURES = {

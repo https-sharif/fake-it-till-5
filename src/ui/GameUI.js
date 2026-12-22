@@ -50,7 +50,7 @@ const START_TEMPLATE = `
     <div class="start-copy">
       <div class="eyebrow"><span class="eyebrow-dot"></span> NORTHSTAR SOLUTIONS · TEMP CONTRACT #0451</div>
       <h1 class="hero-title"><span>FAKE IT</span><strong>TILL 5<span class="hero-period">.</span></strong></h1>
-      <p class="hero-tagline">Patch one report by 2:00 PM. Stay calm. Stay hidden. Survive until 5:00.</p>
+      <p class="hero-tagline">Patch one report by 2:00 PM. Build Productivity. Keep Stress low. Survive until 5:00.</p>
       <div class="hero-facts">
         <div class="fact-card">
           <span class="fact-icon">${icon("clock")}</span>
@@ -58,11 +58,11 @@ const START_TEMPLATE = `
         </div>
         <div class="fact-card">
           <span class="fact-icon">${icon("monitor")}</span>
-          <div><b>REPORT BY 2:00</b><small>Follow the next step at the top of the screen.</small></div>
+          <div><b>REPORT BY 2:00</b><small>Follow the next objective at the top of the screen.</small></div>
         </div>
         <div class="fact-card">
           <span class="fact-icon">${icon("alert")}</span>
-          <div><b>STAY CALM, STAY HIDDEN</b><small>Stress 100 = burnout. Suspicion 100 = exposed.</small></div>
+          <div><b>10 ENDINGS</b><small>Reach 60 Productivity. Keep Stress under 75.</small></div>
         </div>
       </div>
       <div class="hero-actions">
@@ -83,7 +83,7 @@ const START_TEMPLATE = `
         <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> Move</span>
         <span><kbd>E</kbd> Interact</span>
         <span><kbd>1–3</kbd> Choices</span>
-        <span><kbd>SPACE</kbd> Lock script</span>
+        <span><kbd>SPACE</kbd> Lock / pump</span>
       </div>
     </div>
     <div class="start-side-note" aria-hidden="true">
@@ -106,8 +106,8 @@ const OBJECTIVE_TEMPLATE = `
   <span class="objective-hint" id="objective-hint">Walk to Michael and press E.</span>
   <div class="objective-chips">
     <span class="goal-chip" id="goal-step-report"><i></i><span>Report by 2:00</span></span>
+    <span class="goal-chip" id="goal-step-productivity"><i></i><span>Productivity 0/${SHIFT_GOAL.productivity}</span></span>
     <span class="goal-chip" id="goal-step-stress"><i></i><span>Stress 24/${SHIFT_GOAL.stress}</span></span>
-    <span class="goal-chip" id="goal-step-suspicion"><i></i><span>Suspicion 14/${SHIFT_GOAL.suspicion}</span></span>
   </div>
 `;
 
@@ -130,14 +130,6 @@ const HUD_TEMPLATE = `
       <div class="shift-caption"><span>SHIFT 9–5</span><span id="shift-remaining">480 MIN LEFT</span></div>
     </div>
     <div class="meters" id="meters">
-      <div class="meter" data-meter="reputation">
-        <div class="meter-top"><span class="meter-name">REPUTATION</span><strong class="meter-value">58</strong></div>
-        <div class="meter-track"><i class="meter-fill"></i></div>
-      </div>
-      <div class="meter" data-meter="suspicion">
-        <div class="meter-top"><span class="meter-name">SUSPICION</span><strong class="meter-value">14</strong></div>
-        <div class="meter-track"><i class="meter-fill"></i></div>
-      </div>
       <div class="meter" data-meter="stress">
         <div class="meter-top"><span class="meter-name">STRESS</span><strong class="meter-value">24</strong></div>
         <div class="meter-track"><i class="meter-fill"></i></div>
@@ -180,8 +172,8 @@ const AGENDA_TEMPLATE = `
   <div class="agenda-divider"></div>
   <div class="agenda-stats">
     <span><i class="stat-dot lie"></i><b id="agenda-deceptions">0</b> lies held</span>
-    <span><i class="stat-dot caught"></i><b id="agenda-exposures">0</b> times caught</span>
-    <span><i class="stat-dot side"></i><b id="agenda-side-count">0/5</b> side jobs</span>
+    <span><i class="stat-dot plant"></i><b id="agenda-watered">0</b> plants watered</span>
+    <span><i class="stat-dot side"></i><b id="agenda-side-count">0/8</b> side jobs</span>
   </div>
 `;
 
@@ -263,7 +255,7 @@ export class GameUI {
           <div class="modal-head"><div><div class="eyebrow">SHIFT DETAILS</div><h2>Today's Shift</h2></div><button class="hud-icon-btn" id="shift-close" type="button" aria-label="Close shift details">${icon("x")}</button></div>
           <div class="shift-goal-strip">
             <span><b>GOAL</b> Patch the report by 2:00 PM</span>
-            <span><b>LIMITS</b> Stress &lt; ${SHIFT_GOAL.stress} · Suspicion &lt; ${SHIFT_GOAL.suspicion}</span>
+            <span><b>LIMITS</b> Stress &lt; ${SHIFT_GOAL.stress} · Productivity ≥ ${SHIFT_GOAL.productivity}</span>
           </div>
           <div class="shift-body">
             <div class="shift-agenda" id="agenda-card">${AGENDA_TEMPLATE}</div>
@@ -340,7 +332,7 @@ export class GameUI {
     this.objectiveTitle = q("#objective-title");
     this.objectiveHint = q("#objective-hint");
     this.goalStepReport = q("#goal-step-report");
-    this.goalStepSuspicion = q("#goal-step-suspicion");
+    this.goalStepProductivity = q("#goal-step-productivity");
     this.goalStepStress = q("#goal-step-stress");
     this.agendaAutomation = q("#agenda-automation");
     this.agendaAutomationCopy = q("#agenda-automation-copy");
@@ -353,7 +345,7 @@ export class GameUI {
     this.agendaTwistCopy = q("#agenda-twist-copy");
     this.agendaSideCount = q("#agenda-side-count");
     this.agendaDeceptions = q("#agenda-deceptions");
-    this.agendaExposures = q("#agenda-exposures");
+    this.agendaWatered = q("#agenda-watered");
     this.btnSound = q("#btn-sound");
     this.btnMenu = q("#btn-menu");
     this.meters = {};
@@ -941,7 +933,7 @@ export class GameUI {
           id: "lie",
           label: "\"Absolutely.\"",
           tag: "LIE",
-          hint: "+Reputation · +Suspicion · +Stress",
+          hint: "Big lie · +Stress",
         },
         {
           id: "dabble",
@@ -953,7 +945,7 @@ export class GameUI {
           id: "honest",
           label: "\"No. Excel.\"",
           tag: "SAFE",
-          hint: "Safe · −Reputation",
+          hint: "Safe · −Stress",
         },
       ],
     });
@@ -993,7 +985,7 @@ export class GameUI {
           id: "confess",
           label: "\"I'm still learning.\"",
           tag: "SAFE",
-          hint: "Confess · −Reputation, −Suspicion",
+          hint: "Confess · −Stress · clears lie",
         },
       ],
     });
@@ -1018,7 +1010,7 @@ export class GameUI {
           id: "accept",
           label: "\"Done.\"",
           tag: "BOLD",
-          hint: "+Reputation · +Stress",
+          hint: "+Stress",
         },
         {
           id: "caveat",
@@ -1030,7 +1022,7 @@ export class GameUI {
           id: "refuse",
           label: "\"Give it to someone else.\"",
           tag: "RISKY",
-          hint: "−Reputation · +Stress",
+          hint: "+Stress",
         },
       ],
     });
@@ -1047,7 +1039,7 @@ export class GameUI {
     });
     this._toast({
       title: "Goal: automate the report",
-      message: `Patch the script by 2:00. Keep Stress under ${SHIFT_GOAL.stress} and Suspicion under ${SHIFT_GOAL.suspicion}.`,
+      message: `Patch the script by 2:00. Reach ${SHIFT_GOAL.productivity} Productivity and keep Stress under ${SHIFT_GOAL.stress}.`,
       tone: "info",
       icon: "monitor",
     });
@@ -1189,7 +1181,7 @@ export class GameUI {
       .map((change) => {
         const value = Math.round(Number(change.value) || 0);
         if (value === 0) return "";
-        const lowerIsBetter = ["suspicion", "exposure", "stress"].includes(change.key);
+        const lowerIsBetter = ["stress"].includes(change.key);
         const isGood =
           lowerIsBetter ? value < 0 : value > 0;
         const sign = value > 0 ? "+" : "";
@@ -1320,7 +1312,7 @@ export class GameUI {
     } else if (status.state === "done") {
       automationHtml = `<div class="automation-box is-done"><div class="automation-head"><span class="eyebrow">REPORT AUTOMATION</span><span class="status-pill is-good">${icon("check")} DONE</span></div><strong>Report automated</strong><p>Deadline cleared. Everything else today is conversation.</p></div>`;
     } else {
-      automationHtml = `<div class="automation-box is-failed"><div class="automation-head"><span class="eyebrow">REPORT AUTOMATION</span><span class="status-pill is-bad">LATE</span></div><strong>Deadline missed</strong><p>Keep Stress and Suspicion low until 5:00.</p></div>`;
+      automationHtml = `<div class="automation-box is-failed"><div class="automation-head"><span class="eyebrow">REPORT AUTOMATION</span><span class="status-pill is-bad">LATE</span></div><strong>Deadline missed</strong><p>Keep Stress low and use side jobs or workstation AI to build Productivity before 5:00.</p></div>`;
     }
 
     const aiActions = AI_ACTIONS.map((action) => {
@@ -1355,7 +1347,7 @@ export class GameUI {
         <div class="automation-box side-box">
           <div class="automation-head"><span class="eyebrow">PROP SIDE JOBS</span><span class="status-pill ${sideFailed ? "is-bad" : sideDone ? "is-good" : ""}">${sideDone}/${SIDE_TASK_IDS.length} DONE</span></div>
           <strong>Work the floor for extra score</strong>
-          <p>Projector, filing, Michael's desk, his cabinet, and the flip chart. Each can be tried once.</p>
+          <p>Projector, filing, Michael's desk, his cabinet, the flip chart, office plants, printer, and break room cooler. Each can be tried once.</p>
           <div class="side-job-list">${sideRows}</div>
         </div>
         <div class="automation-box ai-box">
@@ -1403,7 +1395,17 @@ export class GameUI {
 
     let taskHtml = "";
     if (task && taskStatus === "available") {
-      const keyHint = task.minigame === "timing" ? "SPACE" : task.minigame === "sequence" ? "1–4" : "1–3";
+      const keyHint = {
+        timing: "SPACE",
+        sequence: "1–4",
+        sort: "1–3",
+        spin: "1–3",
+        scan: "1–9",
+        dial: "ENTER",
+        water: "1–6",
+        match: "1–3",
+        mash: "SPACE",
+      }[task.minigame] ?? "CLICK";
       taskHtml = `
         <div class="automation-box is-due">
           <div class="automation-head"><span class="eyebrow">SIDE JOB · ${escapeHtml(task.short)}</span><span class="status-pill is-warn">OPEN</span></div>
@@ -1642,11 +1644,11 @@ export class GameUI {
         <div class="break-grid">
           <button class="break-option" type="button" data-break-kind="water" ${blocked ? "disabled" : ""}>
             <span class="break-icon water">${icon("coffee")}</span>
-            <span><strong>Refill water</strong><small>−18 stress · +1 suspicion · 5s cooldown</small></span>
+            <span><strong>Refill water</strong><small>−18 stress · 5s cooldown</small></span>
           </button>
           <button class="break-option" type="button" data-break-kind="coffee" ${blocked ? "disabled" : ""}>
             <span class="break-icon coffee">${icon("coffee")}</span>
-            <span><strong>Brew coffee</strong><small>−28 stress · +3 suspicion · +1 rep · 6s cooldown</small></span>
+            <span><strong>Brew coffee</strong><small>−28 stress · 6s cooldown</small></span>
           </button>
         </div>
         <div class="panel-footnote">${blocked ? `${icon("clock")}<span>Cooldown: ${cooldown}s</span>` : `${icon("eye")}<span>${this.state.lastContext.managerSees ? "Michael is watching." : "Coast is clear."}</span>`}</div>
@@ -1796,8 +1798,6 @@ export class GameUI {
     this.lastHudPaint = now;
 
     const values = {
-      reputation: Math.round(this.state.reputation),
-      suspicion: Math.round(this.state.suspicion),
       stress: Math.round(this.state.stress),
       productivity: Math.round(this.state.productivity),
     };
@@ -1805,12 +1805,9 @@ export class GameUI {
       const meter = this.meters[key];
       meter.value.textContent = String(value);
       meter.fill.style.width = `${value}%`;
-      meter.root.classList.toggle("is-danger", (key === "suspicion" && value >= 65) || (key === "reputation" && value <= 35) || (key === "stress" && value >= SHIFT_GOAL.stress));
+      meter.root.classList.toggle("is-danger", key === "stress" && value >= SHIFT_GOAL.stress);
       meter.root.classList.toggle("is-great", key === "productivity" && value >= 75);
-      meter.root.classList.toggle(
-        "is-warning",
-        (key === "suspicion" && value >= 45 && value < 65) || (key === "stress" && value >= 55 && value < SHIFT_GOAL.stress),
-      );
+      meter.root.classList.toggle("is-warning", key === "stress" && value >= 55 && value < SHIFT_GOAL.stress);
     }
 
     const clockText = formatClock(this.state.clock);
@@ -1841,9 +1838,9 @@ export class GameUI {
         : autoStatus.state === "failed"
           ? "Report late"
           : "Report by 2:00";
-    this.goalStepSuspicion.classList.toggle("is-done", goal.suspicionMet);
-    this.goalStepSuspicion.classList.toggle("is-missed", !goal.suspicionMet);
-    this.goalStepSuspicion.querySelector("span").textContent = `Suspicion ${goal.suspicion}/${goal.suspicionLimit}`;
+    this.goalStepProductivity.classList.toggle("is-done", goal.productivityMet);
+    this.goalStepProductivity.classList.toggle("is-missed", !goal.productivityMet);
+    this.goalStepProductivity.querySelector("span").textContent = `Productivity ${goal.productivity}/${goal.productivityLimit}`;
     this.goalStepStress.classList.toggle("is-done", goal.stressMet);
     this.goalStepStress.classList.toggle("is-missed", !goal.stressMet);
     this.goalStepStress.querySelector("span").textContent = `Stress ${goal.stress}/${goal.stressLimit}`;
@@ -1865,7 +1862,7 @@ export class GameUI {
       directiveSignature,
       sideDone,
       this.state.successfulDeceptions,
-      this.state.exposureEvents,
+      Boolean(this.state.flags.wateredPlants),
     ].join("|");
     if (agendaKey !== this.lastAgendaKey) {
       this.lastAgendaKey = agendaKey;
@@ -1901,12 +1898,11 @@ export class GameUI {
       this.agendaTwistCopy.textContent = this.state.twist.short;
       this.agendaTwistCopy.title = this.state.twist.description;
       this.agendaDeceptions.textContent = String(this.state.successfulDeceptions);
-      this.agendaExposures.textContent = String(this.state.exposureEvents);
+      this.agendaWatered.textContent = this.state.flags.wateredPlants ? String(TASKS.watering.plants.length) : "0";
       this.agendaSideCount.textContent = `${sideDone}/${SIDE_TASK_IDS.length}`;
     }
 
     const vignetteStrength = Math.max(
-      this.state.suspicion >= 45 ? Math.min(0.65, ((this.state.suspicion - 45) / 55) * 0.65) : 0,
       this.state.stress >= 55 ? Math.min(0.7, ((this.state.stress - 55) / 45) * 0.7) : 0,
       this.state.lastContext.threat === "manager" ? 0.62 : this.state.lastContext.threat === "hr" ? 0.3 : 0,
     );
@@ -1957,15 +1953,13 @@ export class GameUI {
   _threatState() {
     const context = this.state.lastContext;
     if (this.state.stress >= 90) return { tone: "danger", label: "ABOUT TO SNAP" };
-    if (this.state.suspicion >= 85) return { tone: "danger", label: "ONE SLIP FROM EXPOSURE" };
     if (this.state.stress >= SHIFT_GOAL.stress) return { tone: "danger", label: "HANDS SHAKING" };
     if (context.watchedAtBreak) return { tone: "danger", label: "MICHAEL SEES YOU SLACKING" };
     if (context.loitering) return { tone: "warning", label: "LOOK BUSY" };
     if (context.hrAtBreak) return { tone: "warning", label: "HR IS WATCHING" };
     if (context.managerSees) return { tone: "warning", label: "MICHAEL NEARBY" };
     if (this.state.stress >= 58) return { tone: "warning", label: "PRESSURE RISING" };
-    if (this.state.suspicion >= 65) return { tone: "warning", label: "ON THIN ICE" };
-    return { tone: "clear", label: "LOW PROFILE" };
+    return { tone: "clear", label: "HOLDING STEADY" };
   }
 
   updateMinimap() {
@@ -2083,7 +2077,7 @@ export class GameUI {
     this.pauseOpen = false;
     this.pauseLayer.classList.add("hidden");
     this._renderPrompt();
-    this.audio.play(["exposed", "burnout"].includes(ending.id) ? "lose" : ending.goalMet || ending.id === "employee_of_the_month" ? "win" : "success");
+    this.audio.play(["caught_red_handed", "burnout"].includes(ending.id) ? "lose" : ending.goalMet || ending.id === "employee_of_the_month" ? "win" : "success");
 
     const rows = Object.values(ending.breakdown)
       .map((row) => `
@@ -2103,6 +2097,7 @@ export class GameUI {
     const metaStats = [
       ["DIRECTIVES", `${stats.directivesCompleted ?? 0}/${stats.directivesTotal ?? 0}`],
       ["SIDE JOBS", `${stats.sideTasksCompleted ?? 0}/${SIDE_TASK_IDS.length}`],
+      ["PLANTS", stats.plantsWatered ? `ALL ${TASKS.watering.plants.length} WATERED` : "THIRSTY"],
       ["AI PROMPTS", String(stats.aiUses ?? 0)],
       ["BOSS CABINET", stats.cabinetFiddled ? "FIDDLED" : "UNTOUCHED"],
     ];

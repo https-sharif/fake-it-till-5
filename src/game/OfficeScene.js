@@ -434,7 +434,6 @@ export class OfficeScene extends Phaser.Scene {
       return null;
     }
     if (this.state.stress >= SHIFT_GOAL.stress) return { x: BREAK_STATION.x, y: BREAK_STATION.y };
-    if (this.state.suspicion >= SHIFT_GOAL.suspicion) return null;
     if (this.state.idleSeconds >= 4) return null;
     const automationNeedsDesk = this.state.automationAssigned && !this.state.automationDone && !this.state.automationFailed;
     if (automationNeedsDesk) return { x: WORKSTATION.x, y: WORKSTATION.y };
