@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Compose the office floor and walls from the supplied Imersa Studios tilesets."""
 
 from pathlib import Path
 from PIL import Image, ImageDraw

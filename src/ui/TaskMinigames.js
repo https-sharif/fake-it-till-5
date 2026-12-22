@@ -12,58 +12,8 @@ export function isTimingHit(position, zoneStart, zoneWidth) {
 export function getTimingTuning(difficulty = 0) {
   const level = clamp(Number(difficulty) || 0, 0, 1);
   return {
-    zoneWidth: 32 - level * 14,
-    speed: 3.7 + level * 2.6,
-  };
-}
-
-export function getSequenceTuning(difficulty = 0) {
-  const level = clamp(Number(difficulty) || 0, 0, 1);
-  return {
-    revealMs: Math.round(3400 - level * 2000),
-    penalty: 0.65 + level * 0.55,
-  };
-}
-
-export function getSortTuning(difficulty = 0) {
-  const level = clamp(Number(difficulty) || 0, 0, 1);
-  return {
-    penalty: 0.6 + level * 0.65,
-  };
-}
-
-export function getSpinTuning(difficulty = 0) {
-  const level = clamp(Number(difficulty) || 0, 0, 1);
-  return {
-    penalty: 0.7 + level * 0.65,
-  };
-}
-
-export function getScanTuning(difficulty = 0) {
-  const level = clamp(Number(difficulty) || 0, 0, 1);
-  return {
-    penalty: 0.55 + level * 0.55,
-  };
-}
-
-export function getDialTuning(difficulty = 0) {
-  const level = clamp(Number(difficulty) || 0, 0, 1);
-  return {
-    penalty: 0.75 + level * 0.65,
-  };
-}
-
-export function getWaterTuning(difficulty = 0) {
-  const level = clamp(Number(difficulty) || 0, 0, 1);
-  return {
-    overwaterPenalty: 0.45 + level * 0.55,
-  };
-}
-
-export function getMatchTuning(difficulty = 0) {
-  const level = clamp(Number(difficulty) || 0, 0, 1);
-  return {
-    penalty: 0.65 + level * 0.65,
+    zoneWidth: 36 - level * 12,
+    speed: 3.2 + level * 1.4,
   };
 }
 
@@ -75,10 +25,9 @@ export function getMashTuning(difficulty = 0) {
 }
 
 export class TaskMinigames {
-  constructor({ layer, playSound = () => {}, onProgress = () => {}, rng = Math.random }) {
+  constructor({ layer, playSound = () => {}, rng = Math.random }) {
     this.layer = layer;
     this.playSound = playSound;
-    this.onProgress = onProgress;
     this.rng = rng;
     this.active = false;
     this.session = null;
@@ -94,7 +43,7 @@ export class TaskMinigames {
     return new Promise((resolve) => {
       const level = clamp(Number(difficulty) || 0, 0, 1);
       const mode = task.minigame ?? "timing";
-      const tuning = this._tuning(mode, level);
+      const tuning = mode === "timing" ? getTimingTuning(level) : mode === "mash" ? getMashTuning(level) : null;
       const target = task.target ?? 4;
       const session = {
         taskId,
@@ -106,8 +55,6 @@ export class TaskMinigames {
         hits: 0,
         phase: 0,
         cursor: 50,
-        duration: task.duration,
-        remaining: task.duration,
         finished: false,
         resolve,
         raf: 0,
@@ -122,8 +69,6 @@ export class TaskMinigames {
         session.sequenceColors = task.sequenceColors ?? ["#70c5ec", "#f4bd55", "#66d69d", "#f15c67"];
         session.sequence = this._newSequence(task, target);
         session.inputIndex = 0;
-        session.revealed = true;
-        session.revealRemaining = tuning.revealMs / 1000;
       } else if (mode === "sort") {
         session.files = this._pickFiles(task, target);
         session.sortIndex = 0;
@@ -160,24 +105,12 @@ export class TaskMinigames {
         "[data-mini-action='lock'], [data-mini-action='pump'], [data-mini-action='dial'], [data-sequence-choice], [data-sort-category], [data-scan-choice], [data-dial-step], [data-water-plant], [data-match-left]",
       );
       focusTarget?.focus({ preventScroll: true });
-      session.raf = window.requestAnimationFrame((now) => this._frame(now));
+      if (mode === "timing") session.raf = window.requestAnimationFrame((now) => this._frame(now));
     });
   }
 
   cancel() {
     this._end(null);
-  }
-
-  _tuning(mode, level) {
-    if (mode === "sequence") return getSequenceTuning(level);
-    if (mode === "sort") return getSortTuning(level);
-    if (mode === "spin") return getSpinTuning(level);
-    if (mode === "scan") return getScanTuning(level);
-    if (mode === "dial") return getDialTuning(level);
-    if (mode === "water") return getWaterTuning(level);
-    if (mode === "match") return getMatchTuning(level);
-    if (mode === "mash") return getMashTuning(level);
-    return getTimingTuning(level);
   }
 
   _end(outcome) {
@@ -190,7 +123,6 @@ export class TaskMinigames {
     this.active = false;
     this.layer.classList.add("hidden");
     this.layer.innerHTML = "";
-    this.onProgress(null);
     session.resolve(outcome);
   }
 
@@ -202,34 +134,13 @@ export class TaskMinigames {
 
   _frame(now) {
     const session = this.session;
-    if (!session || session.finished) return;
+    if (!session || session.finished || session.mode !== "timing") return;
     const delta = Math.min(0.1, Math.max(0, (now - session.lastTime) / 1000));
     session.lastTime = now;
-    session.remaining = Math.max(0, session.remaining - delta);
-
-    const timeLabel = this.layer.querySelector("[data-mini-time]");
-    if (timeLabel) timeLabel.textContent = session.remaining.toFixed(1);
-    const progress = this.layer.querySelector("[data-mini-progress]");
-    if (progress) progress.style.width = `${(session.remaining / session.duration) * 100}%`;
-    this.onProgress({ taskId: session.taskId, remaining: session.remaining });
-
-    if (session.mode === "timing") {
-      session.phase += delta * session.tuning.speed;
-      session.cursor = 50 + 43 * Math.sin(session.phase);
-      const cursor = this.layer.querySelector("[data-timing-cursor]");
-      if (cursor) cursor.style.left = `${session.cursor}%`;
-    } else if (session.mode === "sequence" && session.revealed) {
-      session.revealRemaining -= delta;
-      if (session.revealRemaining <= 0) {
-        session.revealed = false;
-        this._renderSequence(session);
-      }
-    }
-
-    if (session.remaining <= 0) {
-      this._finish(session.hits / session.target, "timeout");
-      return;
-    }
+    session.phase += delta * session.tuning.speed;
+    session.cursor = 50 + 43 * Math.sin(session.phase);
+    const cursor = this.layer.querySelector("[data-timing-cursor]");
+    if (cursor) cursor.style.left = `${session.cursor}%`;
     session.raf = window.requestAnimationFrame((next) => this._frame(next));
   }
 
@@ -294,9 +205,7 @@ export class TaskMinigames {
   }
 
   _template(session) {
-    const { task, mode, difficulty, target } = session;
-    const stressClass = difficulty >= 0.68 ? "is-high" : "";
-    const stressLabel = difficulty >= 0.68 ? "HIGH STRESS · SHAKY HANDS" : difficulty >= 0.48 ? "PRESSURE RISING" : "FOCUSED";
+    const { task, mode, target } = session;
     let stageHtml = "";
 
     if (mode === "timing") {
@@ -307,15 +216,11 @@ export class TaskMinigames {
             <div class="timing-cursor" data-timing-cursor></div>
           </div>
           <div class="timing-pips mini-pips" data-mini-pips>${Array.from({ length: target }, () => "<i></i>").join("")}</div>
-          <button class="mini-action-btn" type="button" data-mini-action="lock"><span>LOCK SCRIPT</span><kbd>SPACE</kbd></button>
+          <button class="mini-action-btn" type="button" data-mini-action="lock"><span>LOCK</span><kbd>SPACE</kbd></button>
         </div>`;
     } else if (mode === "sequence") {
       const labels = task.sequence ?? SEQUENCE_PORTS;
-      const isCabinet = task.id === "caper";
-      const itemName = isCabinet ? "Folder" : "Port";
-      const helperCopy = isCabinet
-        ? "Repeat the folder order in sequence. Number keys 1–4 also work."
-        : "Repeat the port sequence in order. Number keys 1–4 also work.";
+      const itemName = "Port";
       stageHtml = `
         <div class="sequence-stage">
           <div class="sequence-code" data-sequence-code></div>
@@ -325,7 +230,6 @@ export class TaskMinigames {
                 <span>${index + 1}</span><small>${port}</small>
               </button>`).join("")}
           </div>
-          <p class="mini-helper">${helperCopy}</p>
         </div>`;
     } else if (mode === "sort") {
       stageHtml = `
@@ -337,20 +241,17 @@ export class TaskMinigames {
                 <kbd>${index + 1}</kbd><b>${team}</b>
               </button>`).join("")}
           </div>
-          <p class="mini-helper">File the document under the right team. Number keys 1–3 also work.</p>
         </div>`;
     } else if (mode === "spin") {
       stageHtml = `
         <div class="spin-stage">
           <div class="spin-card" data-spin-card></div>
           <div class="spin-options" data-spin-options></div>
-          <p class="mini-helper">Pick the spin that sounds most employable. Number keys 1–3 also work.</p>
         </div>`;
     } else if (mode === "scan") {
       stageHtml = `
         <div class="scan-stage">
           <div class="scan-grid" data-scan-grid></div>
-          <p class="mini-helper">Pick the real deadline. Wrong calendar entries burn time.</p>
         </div>`;
     } else if (mode === "dial") {
       stageHtml = `
@@ -358,19 +259,16 @@ export class TaskMinigames {
           <div class="dial-note">FOLDER NOTE · ${task.dialNote ?? "Fourth folder · second shelf · seventh file"}</div>
           <div class="dial-bank" data-dial-bank></div>
           <button class="mini-action-btn" type="button" data-mini-action="dial"><span>TRY LOCK</span><kbd>ENTER</kbd></button>
-          <p class="mini-helper">Turn each dial with the arrows, or use Left/Right and Up/Down.</p>
         </div>`;
     } else if (mode === "water") {
       stageHtml = `
         <div class="water-stage">
           <div class="plant-grid" data-plant-grid></div>
-          <p class="mini-helper">Click each plant until its drops are full. Overwatering costs time.</p>
         </div>`;
     } else if (mode === "match") {
       stageHtml = `
         <div class="match-stage">
           <div class="match-columns" data-match-columns></div>
-          <p class="mini-helper">Pick an error, then its matching fix. Click or use 1–3 twice.</p>
         </div>`;
     } else {
       const required = session.required ?? target;
@@ -378,7 +276,6 @@ export class TaskMinigames {
         <div class="mash-stage">
           <div class="mash-gauge"><i data-mash-fill></i><b data-mash-count>0 / ${required}</b></div>
           <button class="pump-btn" type="button" data-mini-action="pump"><span>PUMP</span><kbd>SPACE</kbd></button>
-          <p class="mini-helper">Mash PUMP or press Space to refill the cooler before time runs out.</p>
         </div>`;
     }
 
@@ -389,17 +286,10 @@ export class TaskMinigames {
             <div class="eyebrow">${task.core ? "CORE DELIVERABLE" : "SIDE JOB"} · ${task.name}</div>
             <h2>${task.minigameName}</h2>
           </div>
-          <div class="mini-timer">${icon("clock")}<b data-mini-time>${task.duration.toFixed(1)}</b><small>SEC</small></div>
         </div>
         <p class="mini-instruction">${task.instruction}</p>
-        <div class="mini-stress ${stressClass}" data-mini-stress>
-          <span>${icon("bolt")}</span>
-          <b>${stressLabel}</b>
-          <small>${Math.round(difficulty * 100)}% difficulty</small>
-        </div>
         <div class="mini-stage" data-mini-stage>${stageHtml}</div>
         <div class="mini-foot">
-          <div class="mini-progress-track"><i data-mini-progress></i></div>
           <span class="mini-status" data-mini-status></span>
           <button class="mini-cancel" type="button" data-mini-cancel>ESC</button>
         </div>
@@ -440,26 +330,17 @@ export class TaskMinigames {
 
   _renderSequence(session) {
     const code = this.layer.querySelector("[data-sequence-code]");
-    const isCabinet = session.taskId === "caper";
-    if (code && session.lastRevealed !== session.revealed) {
-      session.lastRevealed = session.revealed;
-      code.classList.toggle("is-hidden", !session.revealed);
-      code.innerHTML = session.revealed
-        ? session.sequence
-            .map(
-              (port) =>
-                `<span class="seq-chip seq-${port}" style="--seq-color:${session.sequenceColors[port] ?? "#f4bd55"}">${session.sequenceLabels[port] ?? port + 1}</span>`,
-            )
-            .join("<b>→</b>")
-        : `<span>${session.sequence.map(() => "?").join(" ")}</span>`;
+    if (code && session.lastRevealed !== true) {
+      session.lastRevealed = true;
+      code.classList.remove("is-hidden");
+      code.innerHTML = session.sequence
+        .map(
+          (port) =>
+            `<span class="seq-chip seq-${port}" style="--seq-color:${session.sequenceColors[port] ?? "#f4bd55"}">${session.sequenceLabels[port] ?? port + 1}</span>`,
+        )
+        .join("<b>→</b>");
     }
-    const sequenceUnit = isCabinet ? "FOLDERS" : "PORTS";
-    const progressUnit = isCabinet ? "ORDERED" : "CONNECTED";
-    this._setStatus(
-      session.revealed
-        ? `MEMORIZE · ${session.target} ${sequenceUnit}`
-        : `${session.hits} / ${session.target} ${progressUnit}`,
-    );
+    this._setStatus(`${session.hits} / ${session.target} CONNECTED`);
   }
 
   _renderSort(session) {
@@ -605,16 +486,15 @@ export class TaskMinigames {
       return;
     }
     this.playSound("error");
-    session.remaining = Math.max(0.1, session.remaining - 0.55);
     const pips = this.layer.querySelectorAll("[data-mini-pips] i");
     pips.forEach((pip, index) => pip.classList.toggle("is-hit", index < session.hits));
-    this._setStatus("MISS · −0.55s");
+    this._setStatus("MISS");
     const track = this.layer.querySelector(".timing-track");
     track?.classList.add("mini-shake");
     window.setTimeout(() => {
       if (this.session !== session || session.finished) return;
       track?.classList.remove("mini-shake");
-      this._setStatus(`${session.hits} / ${session.target} LOCKED`);
+      this._renderSession(session);
     }, 260);
   }
 
@@ -635,13 +515,10 @@ export class TaskMinigames {
       return;
     }
     this.playSound("error");
-    session.remaining = Math.max(0.1, session.remaining - session.tuning.penalty);
     session.inputIndex = 0;
     session.hits = 0;
-    session.revealed = true;
-    session.revealRemaining = Math.min(1.1, session.tuning.revealMs / 2000);
     this._renderSession(session);
-    this._setStatus(`MISMATCH · −${session.tuning.penalty.toFixed(1)}s · CODE BACK`);
+    this._setStatus("MISMATCH · RESET");
     const grid = this.layer.querySelector(".sequence-grid");
     grid?.classList.add("mini-shake");
     window.setTimeout(() => {
@@ -669,10 +546,9 @@ export class TaskMinigames {
       return;
     }
     this.playSound("error");
-    session.remaining = Math.max(0.1, session.remaining - session.tuning.penalty);
     const card = this.layer.querySelector(".sort-file");
     card?.classList.add("mini-shake");
-    this._setStatus(`MISFILED · −${session.tuning.penalty.toFixed(1)}s`);
+    this._setStatus("WRONG TEAM");
     window.setTimeout(() => {
       if (this.session !== session || session.finished) return;
       card?.classList.remove("mini-shake");
@@ -696,14 +572,13 @@ export class TaskMinigames {
         return;
       }
       this._renderSession(session);
-      this._setStatus(`${option.reply} ${session.hits} / ${session.target} SPUN`);
+      this._setStatus(option.reply);
       return;
     }
     this.playSound("error");
-    session.remaining = Math.max(0.1, session.remaining - session.tuning.penalty);
     const card = this.layer.querySelector(".spin-card");
     card?.classList.add("mini-shake");
-    this._setStatus(`BAD SPIN · −${session.tuning.penalty.toFixed(1)}s · ${option.reply}`);
+    this._setStatus(option.reply);
     window.setTimeout(() => {
       if (this.session !== session || session.finished) return;
       card?.classList.remove("mini-shake");
@@ -730,8 +605,7 @@ export class TaskMinigames {
       return;
     }
     this.playSound("error");
-    session.remaining = Math.max(0.1, session.remaining - session.tuning.penalty);
-    this._setStatus(`DECOY · −${session.tuning.penalty.toFixed(1)}s`);
+    this._setStatus("NOT A DEADLINE");
     const grid = this.layer.querySelector(".scan-grid");
     grid?.classList.add("mini-shake");
     window.setTimeout(() => {
@@ -761,8 +635,7 @@ export class TaskMinigames {
       return;
     }
     this.playSound("error");
-    session.remaining = Math.max(0.1, session.remaining - session.tuning.penalty);
-    this._setStatus(`WRONG CODE · −${session.tuning.penalty.toFixed(1)}s`);
+    this._setStatus("WRONG CODE");
     const bank = this.layer.querySelector(".dial-bank");
     bank?.classList.add("mini-shake");
     window.setTimeout(() => {
@@ -779,9 +652,7 @@ export class TaskMinigames {
     if (!plant) return;
     if (plant.poured >= plant.needs) {
       this.playSound("error");
-      const penalty = session.tuning.overwaterPenalty;
-      session.remaining = Math.max(0.1, session.remaining - penalty);
-      this._setStatus(`OVERWATERED · −${penalty.toFixed(1)}s`);
+      this._setStatus("ALREADY FULL");
       const card = this.layer.querySelector(`[data-water-plant="${Number(index)}"]`);
       card?.classList.add("mini-shake");
       window.setTimeout(() => {
@@ -833,10 +704,9 @@ export class TaskMinigames {
       return;
     }
     this.playSound("error");
-    session.remaining = Math.max(0.1, session.remaining - session.tuning.penalty);
     session.selectedLeft = null;
     this._renderMatch(session);
-    this._setStatus(`WRONG FIX · −${session.tuning.penalty.toFixed(1)}s`);
+    this._setStatus("WRONG FIX");
     const columns = this.layer.querySelector(".match-columns");
     columns?.classList.add("mini-shake");
     window.setTimeout(() => {

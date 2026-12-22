@@ -92,10 +92,6 @@ const START_TEMPLATE = `
       <small>Q4 · PROBATIONARY</small>
     </div>
   </div>
-  <footer class="start-footer">
-    <span>Office Pixel Art by <a href="https://imersastudios.itch.io/office-pixel-art" target="_blank" rel="noreferrer">Imersa Studios</a></span>
-    <span>Original NPC variants built from the supplied sprite</span>
-  </footer>
 `;
 
 const OBJECTIVE_TEMPLATE = `

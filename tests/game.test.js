@@ -108,6 +108,26 @@ test("clock pauses during dialogue and runs until 5 PM", () => {
   assert.equal(formatClock(state.clock), "5:00 PM");
 });
 
+test("shift clock keeps running while a minigame is open", () => {
+  const state = new GameState(8);
+  state.startRun(8);
+  completeIntro(state, { alex: "confess" });
+  const ui = Object.create(GameUI.prototype);
+  Object.assign(ui, {
+    minigameOpen: true,
+    dialogueOpen: false,
+    pauseOpen: false,
+    shiftModalOpen: false,
+    endingOpen: false,
+    state,
+  });
+  ui._refreshPauseState();
+  assert.equal(state.clockPaused, false);
+  const before = state.clock;
+  state.tick(0.1, { atWorkstation: true, busy: true });
+  assert.ok(state.clock > before);
+});
+
 test("idling at the desk burns stress and fails the shift before 5 PM", () => {
   const state = new GameState(40);
   state.startRun(40);

@@ -3,15 +3,8 @@ import assert from "node:assert/strict";
 import { TASK_ORDER, TASKS } from "../src/game/content.js";
 import {
   TaskMinigames,
-  getDialTuning,
   getMashTuning,
-  getMatchTuning,
-  getScanTuning,
-  getSequenceTuning,
-  getSortTuning,
-  getSpinTuning,
   getTimingTuning,
-  getWaterTuning,
   isTimingHit,
 } from "../src/ui/TaskMinigames.js";
 
@@ -48,8 +41,8 @@ test("nine floor tasks cover nine distinct minigame modes", () => {
   for (const taskId of TASK_ORDER) {
     const task = TASKS[taskId];
     assert.ok(task.target > 0, taskId);
-    assert.ok(task.duration > 0, taskId);
     assert.ok(task.instruction, taskId);
+    assert.equal("duration" in task, false, taskId);
   }
 });
 
@@ -70,19 +63,11 @@ test("higher stress narrows the timing zone and speeds up the cursor", () => {
   assert.ok(pressured.zoneWidth > panicked.zoneWidth);
   assert.ok(calm.speed < pressured.speed);
   assert.ok(pressured.speed < panicked.speed);
-  assert.ok(panicked.zoneWidth >= 18);
-  assert.ok(panicked.speed <= 6.31);
+  assert.ok(panicked.zoneWidth >= 24);
+  assert.ok(panicked.speed <= 4.61);
 });
 
-test("higher difficulty tightens every minigame mode", () => {
-  assert.ok(getSequenceTuning(0).revealMs > getSequenceTuning(1).revealMs);
-  assert.ok(getSequenceTuning(0).penalty < getSequenceTuning(1).penalty);
-  assert.ok(getSortTuning(0).penalty < getSortTuning(1).penalty);
-  assert.ok(getSpinTuning(0).penalty < getSpinTuning(1).penalty);
-  assert.ok(getScanTuning(0).penalty < getScanTuning(1).penalty);
-  assert.ok(getDialTuning(0).penalty < getDialTuning(1).penalty);
-  assert.ok(getWaterTuning(0).overwaterPenalty < getWaterTuning(1).overwaterPenalty);
-  assert.ok(getMatchTuning(0).penalty < getMatchTuning(1).penalty);
+test("higher difficulty only adds pressure to timing and cooler output", () => {
   assert.equal(getMashTuning(0).requiredBoost, 0);
   assert.equal(getMashTuning(1).requiredBoost, 4);
 });
@@ -90,7 +75,7 @@ test("higher difficulty tightens every minigame mode", () => {
 test("projector sequence, calendar scan, and cabinet dial use their own interfaces", () => {
   const projectorHtml = renderTemplate("projector");
   assert.match(projectorHtml, /Port 1: BLUE/);
-  assert.match(projectorHtml, /port sequence/i);
+  assert.match(projectorHtml, /Repeat the port order/i);
 
   const scanHtml = renderTemplate("snoop");
   assert.match(scanHtml, /data-scan-grid/);
@@ -106,16 +91,60 @@ test("projector sequence, calendar scan, and cabinet dial use their own interfac
 test("plant, printer, and cooler minigames render distinct controls", () => {
   const waterHtml = renderTemplate("watering");
   assert.match(waterHtml, /data-plant-grid/);
-  assert.match(waterHtml, /Click each plant until its drops are full/i);
+  assert.match(waterHtml, /Fill every plant's water drops/i);
 
   const matchHtml = renderTemplate("printer");
   assert.match(matchHtml, /data-match-columns/);
-  assert.match(matchHtml, /Pick an error, then its matching fix/i);
+  assert.match(matchHtml, /Match each error to its fix/i);
 
   const mashHtml = renderTemplate("cooler");
   assert.match(mashHtml, /data-mash-fill/);
   assert.match(mashHtml, /data-mini-action="pump"/);
-  assert.match(mashHtml, /Mash PUMP or press Space/i);
+  assert.match(mashHtml, /Tap PUMP until the gauge is full/i);
+});
+
+test("minigames have no local countdown and never time out", async () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = {
+    addEventListener() {},
+    removeEventListener() {},
+    requestAnimationFrame() {
+      return 1;
+    },
+    cancelAnimationFrame() {},
+  };
+  const layer = {
+    style: { setProperty() {} },
+    classList: { add() {}, remove() {} },
+    innerHTML: "",
+    addEventListener() {},
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+  };
+
+  try {
+    const minigames = new TaskMinigames({ layer, rng: () => 0.5 });
+    const filing = minigames.start("filing");
+    assert.equal("duration" in minigames.session, false);
+    assert.equal("remaining" in minigames.session, false);
+    assert.doesNotMatch(layer.innerHTML, /mini-timer|data-mini-time|mini-progress|mini-stress/);
+    minigames.cancel();
+    assert.equal(await filing, null);
+
+    const timing = minigames.start("automation");
+    minigames.session.lastTime = 0;
+    minigames._frame(100000);
+    assert.equal(minigames.session.finished, false);
+    assert.equal("remaining" in minigames.session, false);
+    minigames.cancel();
+    assert.equal(await timing, null);
+  } finally {
+    globalThis.window = previousWindow;
+  }
 });
 
 test("cooler pumping ignores held-key repeats and requires separate taps", () => {

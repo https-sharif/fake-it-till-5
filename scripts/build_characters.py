@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Build four distinct NPC sheets from the supplied Imersa Studios worker sprite."""
 
 from pathlib import Path
 from PIL import Image, ImageDraw
